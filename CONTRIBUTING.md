@@ -126,7 +126,7 @@ If you have [Docker](https://docs.docker.com/get-started/get-docker/) (or [Podma
    docker compose up
    ```
 
-   This starts PostgreSQL and Redis, applies any pending migrations, and then runs the bot with `nodemon`, so it restarts when you change files.
+   This starts PostgreSQL and Redis, applies any pending migrations, and then runs the bot with `nodemon`, so it restarts when you change files, including `.env`.
 
 1. To run the tests:
 
@@ -156,7 +156,7 @@ If you change `package.json`, rebuild the image and refresh the container's `nod
 docker compose up --build --renew-anon-volumes
 ```
 
-To wipe the database and start fresh, run `docker compose down -v`.
+The database is stored in a named volume, so your data is kept between runs, even after `docker compose down`. To wipe the database and start fresh, run `docker compose down -v`.
 
 ## Changes to the Database
 

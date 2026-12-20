@@ -4,9 +4,8 @@
 #   docker compose run --rm test
 x-app: &app
   build: .
-  env_file:
-    - path: .env
-      required: false
+  # No env_file: the app reads the mounted .env itself (utils/load-env.js), so edits
+  # are picked up when nodemon restarts. Variables set here take precedence over .env.
   environment:
     # Override the host-oriented values in .env so the app talks to the compose services.
     # dbmate requires SSL unless sslmode=disable is set.
