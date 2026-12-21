@@ -5,8 +5,12 @@ class GettingHiredMessageService {
   static cache = new Set();
 
   static {
-    // Doesn't need to be awaited because handleMessage will do a separate DB check
-    GettingHiredMessageService._populateCache();
+    // Doesn't need to be awaited because handleMessage will do a separate DB check.
+    // The service shouldn't crash on cache population failure:
+    // empty cache is okay as DB is ultimate source of truth.
+    GettingHiredMessageService._populateCache().catch((error) => {
+      console.error('Could not populate cache for getting-hired:', error);
+    });
   }
 
   static async handleMessage(message) {
