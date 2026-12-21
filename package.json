@@ -19,22 +19,22 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "dbmate": "^2.36.0",
-    "discord.js": "^14.27.0",
-    "glob": "^13.0.6",
+    "dbmate": "^2.39.0",
+    "discord.js": "^14.28.1",
+    "glob": "^15.0.3",
     "ioredis": "^5.10.1",
-    "pg": "^8.23.0",
-    "prettier": "^3.9.9"
+    "pg": "^8.23.1",
+    "prettier": "^3.10.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "eslint": "^9.39.2",
     "eslint-plugin-check-file": "^3.3.2",
     "eslint-plugin-import": "^2.32.0",
-    "globals": "^17.12.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "jest": "^30.5.1",
-    "lint-staged": "^17.5.1",
+    "jest": "^30.5.2",
+    "lint-staged": "^17.6.2",
     "nodemon": "^3.1.14"
   },
   "lint-staged": {
@@ -45,6 +45,6 @@
     ]
   },
   "allowScripts": {
-    "unrs-resolver@1.12.2": true
+    "@parcel/watcher@2.6.0": true
   }
 }
