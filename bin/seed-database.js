@@ -1,3 +1,10 @@
+// Allows this script to be run independently (`node bin/seed-database.js`)
+// as rotations data depends on what rotation commands are registered first
+const ranAsStandaloneScript = require.main === module;
+if (ranAsStandaloneScript) {
+  require('./deploy-commands');
+}
+
 const db = require('../db');
 const RotationService = require('../services/rotations');
 
@@ -16,7 +23,7 @@ const RotationService = require('../services/rotations');
 
     console.log('Database successfully seeded!');
   } catch (error) {
-    // Perhaps consider Discord webhook here? e.g. transient DB failure
+    // Perhaps consider Discord webhook here? e.g. in case of transient DB failure
     console.error('Failed to seed database with rotations:', error);
   }
 })();
