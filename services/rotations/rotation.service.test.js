@@ -445,4 +445,14 @@ describe('read', () => {
       'Test rotation queue order: User \\*\\*3\\*\\* *(current)* > User \\|\\|4\\|\\| >',
     );
   });
+
+  it('warns if rotation not found in database', async () => {
+    const rotation = new RotationService('i-dont-exist');
+
+    await rotation.handleInteraction(interaction);
+
+    expect(interaction.reply).toHaveBeenCalledWith(
+      'No rotation called "i-dont-exist" found in the database! This should be automatically seeded on bot startup, so check that.',
+    );
+  });
 });

@@ -15,8 +15,10 @@ class RotationService {
       [this.name],
     );
 
-    const { queue } = rows[0];
-    return queue ?? [];
+    const rowFound = Boolean(rows.length);
+    const currentQueue = rows[0]?.queue;
+
+    return [currentQueue, rowFound];
   }
 
   async #updateQueue(newQueue) {
@@ -143,7 +145,14 @@ class RotationService {
   async handleInteraction(interaction) {
     const subcommand = interaction.options.getSubcommand();
 
-    const currentQueue = await this.#getQueue();
+    const [currentQueue, rowFound] = await this.#getQueue();
+    if (!rowFound) {
+      await interaction.reply(
+        `No rotation called "${this.name}" found in the database! This should be automatically seeded on bot startup, so check that.`,
+      );
+      return;
+    }
+
     const subcommandsNeedingMultipleMembers = ['swap', 'rotate'];
     if (
       currentQueue.length < 2 &&
