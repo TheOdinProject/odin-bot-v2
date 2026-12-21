@@ -36,6 +36,10 @@ if (Object.entries(cliArgs).length === 0) {
 
     // Data deletion queries go here
     await client.query('DELETE FROM points WHERE discord_id = $1', [discordId]);
+    await client.query(
+      'DELETE FROM getting_hired_participants WHERE discord_id = $1',
+      [discordId],
+    );
 
     await client.query('COMMIT');
     console.log('Transaction completed: User data successfully deleted.');
