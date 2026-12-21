@@ -198,6 +198,17 @@ describe('add', () => {
     );
     await expect(readQueue()).resolves.toEqual([members[3].id, members[4].id]);
   });
+
+  it('does not add a user to the queue if they are not in the server', async () => {
+    const rotation = new RotationService('test');
+    const interaction = createInteraction({ user0: nonServerUsers[0] });
+    await rotation.handleInteraction(interaction);
+
+    expect(interaction.reply).toHaveBeenLastCalledWith(
+      `Tried to add a user who isn't in the server - user not added to the queue\n\nNo members`,
+    );
+    await expect(readQueue()).resolves.toEqual([]);
+  });
 });
 
 describe('remove', () => {

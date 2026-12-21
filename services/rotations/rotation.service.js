@@ -1,4 +1,4 @@
-const { escapeMarkdown } = require('discord.js');
+const { escapeMarkdown, GuildMember } = require('discord.js');
 const db = require('../../db');
 
 class RotationService {
@@ -67,8 +67,15 @@ class RotationService {
   async #add({ currentQueue, mentionedMembers, interaction }) {
     const addedMembers = [];
     const membersAlreadyInQueue = [];
+    let nonMembersMentioned = false;
 
     for (const member of mentionedMembers) {
+      const inServer = member instanceof GuildMember;
+      if (!inServer) {
+        nonMembersMentioned = true;
+        continue;
+      }
+
       if (currentQueue.includes(member.id)) {
         membersAlreadyInQueue.push(member);
       } else if (!addedMembers.includes(member)) {
@@ -80,6 +87,10 @@ class RotationService {
     await this.#updateQueue(newQueue);
 
     let reply = '';
+    if (nonMembersMentioned) {
+      reply +=
+        "Tried to add a user who isn't in the server - user not added to the queue\n\n";
+    }
     if (membersAlreadyInQueue.length) {
       const mentions = membersAlreadyInQueue.map((member) => member.toString());
       reply += `${mentions.join(' ')} not added as they are already in the queue\n\n`;
@@ -91,7 +102,7 @@ class RotationService {
 
     reply += await this.#formatQueue(newQueue, interaction.guild);
 
-    interaction.reply(reply);
+    return await interaction.reply(reply);
   }
 
   async #remove({ currentQueue, memberToRemove, interaction }) {
