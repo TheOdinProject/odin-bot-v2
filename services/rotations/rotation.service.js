@@ -34,7 +34,13 @@ class RotationService {
 
   async #idsToMembers(ids, guild) {
     return Promise.all(
-      ids.map(async (memberId) => await guild.members.fetch(memberId)),
+      ids.map(async (memberId) => {
+        try {
+          return await guild.members.fetch(memberId);
+        } catch {
+          return memberId;
+        }
+      }),
     );
   }
 
@@ -43,7 +49,10 @@ class RotationService {
 
     const formattedQueue = queueMembers
       .map((member, i) => {
-        const displayName = member.nickname || member.user.username;
+        const displayName =
+          member instanceof GuildMember
+            ? member.nickname || member.user.username
+            : `User not in server (ID: ${member})`;
         return `${escapeMarkdown(displayName)} ${i === 0 ? '*(current)* >' : '>'}`;
       })
       .join(' ');

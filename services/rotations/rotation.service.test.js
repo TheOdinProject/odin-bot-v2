@@ -1,7 +1,12 @@
 const RotationService = require('./rotation.service');
 const db = require('../../db');
 const mockUsers = require('../../test/mocks/database-users/rotations');
-const { Guild, GuildMember, TextChannel } = require('../../test/mocks/discord');
+const {
+  Guild,
+  GuildMember,
+  TextChannel,
+  User,
+} = require('../../test/mocks/discord');
 
 const members = mockUsers.map((user) => new GuildMember(user));
 const channel = new TextChannel('000');
@@ -453,6 +458,21 @@ describe('read', () => {
 
     expect(interaction.reply).toHaveBeenCalledWith(
       'No rotation called "i-dont-exist" found in the database! This should be automatically seeded on bot startup, so check that.',
+    );
+  });
+
+  it('displays Discord ID of any non-server users in queue', async () => {
+    const rotation = new RotationService('test');
+    const queue = [
+      new User({ id: '180180180', username: 'not-in-server-1' }),
+      new User({ id: '181181181', username: 'not-in-server-2' }),
+    ];
+    await populateQueue(queue);
+
+    await rotation.handleInteraction(interaction);
+
+    expect(interaction.reply).toHaveBeenCalledWith(
+      'Test rotation queue order: User not in server (ID: 180180180) *(current)* > User not in server (ID: 181181181) >',
     );
   });
 });
