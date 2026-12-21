@@ -54,7 +54,6 @@ module.exports = defineConfig([
       'no-param-reassign': 'error',
       'no-proto': 'error',
       'no-return-assign': ['error', 'always'],
-      'no-return-await': 'error',
       'no-self-compare': 'error',
       'no-sequences': 'error',
       'no-throw-literal': 'error',
