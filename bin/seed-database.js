@@ -13,10 +13,10 @@ const RotationService = require('../services/rotations');
       `,
       [RotationService.rotations],
     );
-  } catch (error) {
-    console.error('Failed to seed database with rotations:');
-    throw error;
-  }
 
-  console.log('Database successfully seeded!');
+    console.log('Database successfully seeded!');
+  } catch (error) {
+    // Perhaps consider Discord webhook here? e.g. transient DB failure
+    console.error('Failed to seed database with rotations:', error);
+  }
 })();
