@@ -14,6 +14,7 @@ class RotationService {
       'SELECT queue FROM rotations WHERE name = $1;',
       [this.name],
     );
+
     const { queue } = rows[0];
     return queue ?? [];
   }
@@ -149,7 +150,7 @@ class RotationService {
       subcommandsNeedingMultipleMembers.includes(subcommand)
     ) {
       await interaction.reply(
-        'Fewer than two members in the queue. Try adding some with `/triage add`!',
+        'Fewer than two members in the queue. Try adding some with the `add` subcommand!',
       );
       return;
     }

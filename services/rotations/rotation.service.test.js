@@ -312,7 +312,7 @@ describe('swap', () => {
     await rotation.handleInteraction(interaction);
 
     await expect(interaction.reply).toHaveBeenCalledWith(
-      'Fewer than two members in the queue. Try adding some with `/triage add`!',
+      'Fewer than two members in the queue. Try adding some with the `add` subcommand!',
     );
   });
 
@@ -379,7 +379,7 @@ describe('rotate', () => {
     await rotation.handleInteraction(interaction);
 
     expect(interaction.reply).toHaveBeenCalledWith(
-      'Fewer than two members in the queue. Try adding some with `/triage add`!',
+      'Fewer than two members in the queue. Try adding some with the `add` subcommand!',
     );
   });
 
