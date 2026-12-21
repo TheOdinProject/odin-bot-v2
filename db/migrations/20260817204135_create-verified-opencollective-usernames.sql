@@ -4,4 +4,4 @@ CREATE TABLE verified_opencollective_usernames(
 );
 
 -- migrate:down
-DROP TABLE verified_opencollective_usernamess;
+DROP TABLE verified_opencollective_usernames;
