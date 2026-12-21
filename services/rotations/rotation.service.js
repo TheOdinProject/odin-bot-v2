@@ -108,7 +108,7 @@ class RotationService {
     await this.#updateQueue(newQueue);
 
     const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
-    interaction.reply(
+    return await interaction.reply(
       `${firstMember} swapped with ${secondMember}\n\n${formattedQueue}`,
     );
   }
@@ -118,7 +118,7 @@ class RotationService {
     await this.#updateQueue(newQueue);
 
     const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
-    interaction.reply(
+    return await interaction.reply(
       `<@${newQueue[0]}>, it's your turn for the ${this.name} rotation\n\n${formattedQueue}`,
     );
   }
@@ -128,7 +128,7 @@ class RotationService {
       currentQueue,
       interaction.guild,
     );
-    interaction.reply(formattedQueue);
+    return await interaction.reply(formattedQueue);
   }
 
   #getMembers(interactionOptions) {
@@ -147,10 +147,9 @@ class RotationService {
 
     const [currentQueue, rowFound] = await this.#getQueue();
     if (!rowFound) {
-      await interaction.reply(
+      return await interaction.reply(
         `No rotation called "${this.name}" found in the database! This should be automatically seeded on bot startup, so check that.`,
       );
-      return;
     }
 
     const subcommandsNeedingMultipleMembers = ['swap', 'rotate'];
@@ -158,34 +157,32 @@ class RotationService {
       currentQueue.length < 2 &&
       subcommandsNeedingMultipleMembers.includes(subcommand)
     ) {
-      await interaction.reply(
+      return await interaction.reply(
         'Fewer than two members in the queue. Try adding some with the `add` subcommand!',
       );
-      return;
     }
 
     const mentionedMembers = this.#getMembers(interaction.options);
 
     switch (subcommand) {
       case 'add':
-        await this.#add({ currentQueue, mentionedMembers, interaction });
-        return;
+        return await this.#add({ currentQueue, mentionedMembers, interaction });
       case 'remove':
-        await this.#remove({
+        return await this.#remove({
           currentQueue,
           memberToRemove: mentionedMembers[0],
           interaction,
         });
-        return;
       case 'swap':
-        await this.#swap({ currentQueue, mentionedMembers, interaction });
-        return;
+        return await this.#swap({
+          currentQueue,
+          mentionedMembers,
+          interaction,
+        });
       case 'rotate':
-        await this.#rotate({ currentQueue, interaction });
-        return;
+        return await this.#rotate({ currentQueue, interaction });
       default:
-        await this.#read({ currentQueue, interaction });
-        return;
+        return await this.#read({ currentQueue, interaction });
     }
   }
 }
