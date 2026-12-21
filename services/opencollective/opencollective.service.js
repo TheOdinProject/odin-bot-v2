@@ -12,7 +12,7 @@ class OpenCollectiveService {
 
   static async handleInteraction(interaction) {
     if (interaction.member.roles.cache.has(config.roles.backer)) {
-      return interaction.reply({
+      return await interaction.reply({
         content: OpenCollectiveService.#replies.alreadyBacker,
         flags: MessageFlags.Ephemeral,
       });
@@ -25,7 +25,7 @@ class OpenCollectiveService {
         openCollectiveUsername,
       );
     if (errors) {
-      return interaction.reply({
+      return await interaction.reply({
         content: OpenCollectiveService.#replies.failure,
         flags: MessageFlags.Ephemeral,
       });
@@ -35,7 +35,7 @@ class OpenCollectiveService {
       ({ account }) => account.slug === 'theodinproject',
     );
     if (!userBacksTOP) {
-      return interaction.reply({
+      return await interaction.reply({
         content: OpenCollectiveService.#replies.failure,
         flags: MessageFlags.Ephemeral,
       });
@@ -47,20 +47,20 @@ class OpenCollectiveService {
 
     if (isNewBacker) {
       await interaction.member.roles.add(config.roles.backer);
-      interaction.reply({
+      return await interaction.reply({
         content: OpenCollectiveService.#replies.success,
         flags: MessageFlags.Ephemeral,
       });
-    } else {
-      // Username in db but no backer role
-      // could mean new Discord account/left server and rejoined
-      // but also anyone can use the command with any Open Collective username (even if not theirs).
-      // So if username already in db, requires manual verification.
-      interaction.reply({
-        content: OpenCollectiveService.#replies.alreadyBacker,
-        flags: MessageFlags.Ephemeral,
-      });
     }
+
+    // Username in db but no backer role
+    // could mean new Discord account/left server and rejoined
+    // but also anyone can use the command with any Open Collective username (even if not theirs).
+    // So if username already in db, requires manual verification.
+    return await interaction.reply({
+      content: OpenCollectiveService.#replies.alreadyBacker,
+      flags: MessageFlags.Ephemeral,
+    });
   }
 
   static async #storeOpenCollectiveUsername(username) {
