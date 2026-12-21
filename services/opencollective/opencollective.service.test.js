@@ -164,11 +164,11 @@ describe('Member does not have the backer role', () => {
       expect(rows[0].username).toBe('member');
     });
 
-    it('replies with existing backer message when username already in database', async () => {
+    it('replies with failure message when username already in database', async () => {
       const interaction = createInteraction(backerWithoutRole);
       await OpenCollectiveService.handleInteraction(interaction);
       expect(interaction.reply).toHaveBeenCalledWith({
-        content: replies.alreadyBacker,
+        content: replies.failure,
         flags: MessageFlags.Ephemeral,
       });
     });

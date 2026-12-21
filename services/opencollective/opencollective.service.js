@@ -58,7 +58,7 @@ class OpenCollectiveService {
     // but also anyone can use the command with any Open Collective username (even if not theirs).
     // So if username already in db, requires manual verification.
     return await interaction.reply({
-      content: OpenCollectiveService.#replies.alreadyBacker,
+      content: OpenCollectiveService.#replies.failure,
       flags: MessageFlags.Ephemeral,
     });
   }
