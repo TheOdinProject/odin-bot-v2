@@ -364,6 +364,27 @@ describe('swap', () => {
     );
   });
 
+  it('warns when providing swap values not in the queue', async () => {
+    const rotation = new RotationService('test');
+    const queue = [members[0], members[1], members[2]];
+    await populateQueue(queue);
+
+    const interaction = createInteraction({
+      user0: members[0],
+      user1: members[3],
+    });
+    await rotation.handleInteraction(interaction);
+
+    expect(interaction.reply).toHaveBeenCalledWith(
+      'Could not swap as not all provided values are in the queue',
+    );
+    await expect(readQueue()).resolves.toEqual([
+      members[0].id,
+      members[1].id,
+      members[2].id,
+    ]);
+  });
+
   it('escapes markdown in usernames and nicknames', async () => {
     const rotation = new RotationService('test');
     const queue = [members[3], members[4]];

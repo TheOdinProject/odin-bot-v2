@@ -21,17 +21,6 @@ class RotationService {
     return [currentQueue, rowFound];
   }
 
-  async #updateQueue(newQueue) {
-    await db.query(
-      `
-        UPDATE rotations
-        SET queue = $1::text[]
-        WHERE name = $2;
-      `,
-      [newQueue, this.name],
-    );
-  }
-
   async #idsToMembers(ids, guild) {
     return Promise.all(
       ids.map(async (memberId) => {
@@ -83,8 +72,15 @@ class RotationService {
       }
     }
 
-    const newQueue = [...currentQueue, ...addedMembers.map(({ id }) => id)];
-    await this.#updateQueue(newQueue);
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue = array_cat(queue, $1::text[])
+        WHERE name = $2
+        RETURNING queue;
+      `,
+      [addedMembers.map(({ id }) => id), this.name],
+    );
 
     let reply = '';
     if (nonMembersMentioned) {
@@ -100,43 +96,71 @@ class RotationService {
       reply += `${mentions.join(' ')} successfully added to the queue\n\n`;
     }
 
+    const newQueue = rows[0].queue;
     reply += await this.#formatQueue(newQueue, interaction.guild);
 
     return await interaction.reply(reply);
   }
 
-  async #remove({ currentQueue, memberToRemove, interaction }) {
-    const newQueue = currentQueue.filter((id) => id !== memberToRemove.id);
+  async #remove({ memberToRemove, interaction }) {
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue = array_remove(queue, $1)
+        WHERE name = $2
+        RETURNING queue;
+      `,
+      [memberToRemove.id, this.name],
+    );
 
-    await this.#updateQueue(newQueue);
-
+    const newQueue = rows[0].queue;
     const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
     return await interaction.reply(
       `${memberToRemove} removed from the queue\n\n${formattedQueue}`,
     );
   }
 
-  async #swap({ currentQueue, mentionedMembers, interaction }) {
+  async #swap({ mentionedMembers, interaction }) {
     const [firstMember, secondMember] = mentionedMembers;
-    const firstMemberIndex = currentQueue.indexOf(firstMember.id);
-    const secondMemberIndex = currentQueue.indexOf(secondMember.id);
 
-    const newQueue = [...currentQueue];
-    newQueue[firstMemberIndex] = secondMember.id;
-    newQueue[secondMemberIndex] = firstMember.id;
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue[array_position(queue, $1)] = $2,
+          queue[array_position(queue, $2)] = $1
+        WHERE name = $3
+          AND $1 = ANY(queue)
+          AND $2 = ANY(queue)
+        RETURNING queue;
+      `,
+      [firstMember.id, secondMember.id, this.name],
+    );
 
-    await this.#updateQueue(newQueue);
+    if (!rows.length) {
+      return await interaction.reply(
+        'Could not swap as not all provided values are in the queue',
+      );
+    }
 
+    const newQueue = rows[0].queue;
     const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
     return await interaction.reply(
       `${firstMember} swapped with ${secondMember}\n\n${formattedQueue}`,
     );
   }
 
-  async #rotate({ currentQueue, interaction }) {
-    const newQueue = [...currentQueue.slice(1), currentQueue[0]];
-    await this.#updateQueue(newQueue);
+  async #rotate({ interaction }) {
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue = array_append(queue[2:], queue[1])
+        WHERE name = $1
+        RETURNING queue;
+      `,
+      [this.name],
+    );
 
+    const newQueue = rows[0].queue;
     const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
     return await interaction.reply(
       `<@${newQueue[0]}>, it's your turn for the ${this.name} rotation\n\n${formattedQueue}`,
@@ -193,18 +217,13 @@ class RotationService {
         return await this.#add({ currentQueue, mentionedMembers, interaction });
       case 'remove':
         return await this.#remove({
-          currentQueue,
           memberToRemove: mentionedMembers[0],
           interaction,
         });
       case 'swap':
-        return await this.#swap({
-          currentQueue,
-          mentionedMembers,
-          interaction,
-        });
+        return await this.#swap({ mentionedMembers, interaction });
       case 'rotate':
-        return await this.#rotate({ currentQueue, interaction });
+        return await this.#rotate({ interaction });
       default:
         return await this.#read({ currentQueue, interaction });
     }
