@@ -8,6 +8,18 @@ const {
   User,
 } = require('../../test/mocks/discord');
 
+jest.mock('discord.js', () => {
+  return {
+    ...jest.requireActual('discord.js'),
+    // due to jest.mock timing, can't use synchronously required `GuildMember` variable
+    GuildMember: require('../../test/mocks/discord/').GuildMember,
+  };
+});
+
+const nonServerUsers = [
+  new User({ id: '180180180', username: 'not-in-server-1' }),
+  new User({ id: '181181181', username: 'not-in-server-2' }),
+];
 const members = mockUsers.map((user) => new GuildMember(user));
 const channel = new TextChannel('000');
 const guild = new Guild({ members, channels: [channel] });
@@ -18,7 +30,14 @@ function createSubcommand(subcommand) {
       guild,
       options: {
         getSubcommand: () => subcommand,
-        getMember: (optionName) => mentionedMembers[optionName],
+        getMember: (optionName) =>
+          members.find(() => mentionedMembers[optionName])
+            ? mentionedMembers[optionName]
+            : null,
+        getUser: (optionName) => {
+          const user = mentionedMembers[optionName];
+          return user ? new User({ id: user.id, username: user.id }) : null;
+        },
       },
       reply: jest.fn((message) => message).mockName('Bot reply'),
     };
@@ -238,6 +257,19 @@ describe('remove', () => {
       `${members[0]} removed from the queue\n\nTest rotation queue order: User \\*\\*3\\*\\* *(current)* > User \\|\\|4\\|\\| >`,
     );
     await expect(readQueue()).resolves.toEqual([members[3].id, members[4].id]);
+  });
+
+  it('removes non-server user', async () => {
+    const rotation = new RotationService('test');
+    const queue = [members[0], nonServerUsers[0]];
+    await populateQueue(queue);
+
+    const interaction = createInteraction({ user0: nonServerUsers[0] });
+    await rotation.handleInteraction(interaction);
+
+    expect(interaction.reply).toHaveBeenCalledWith(
+      `${nonServerUsers[0]} removed from the queue\n\nTest rotation queue order: User 0 *(current)* >`,
+    );
   });
 });
 
@@ -463,11 +495,7 @@ describe('read', () => {
 
   it('displays Discord ID of any non-server users in queue', async () => {
     const rotation = new RotationService('test');
-    const queue = [
-      new User({ id: '180180180', username: 'not-in-server-1' }),
-      new User({ id: '181181181', username: 'not-in-server-2' }),
-    ];
-    await populateQueue(queue);
+    await populateQueue(nonServerUsers);
 
     await rotation.handleInteraction(interaction);
 

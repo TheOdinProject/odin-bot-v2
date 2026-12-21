@@ -100,7 +100,7 @@ class RotationService {
     await this.#updateQueue(newQueue);
 
     const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
-    interaction.reply(
+    return await interaction.reply(
       `${memberToRemove} removed from the queue\n\n${formattedQueue}`,
     );
   }
@@ -143,7 +143,11 @@ class RotationService {
   #getMembers(interactionOptions) {
     const members = [];
     for (let i = 0; i < 10; i += 1) {
-      const mentionedMember = interactionOptions.getMember(`user${i}`);
+      const option = `user${i}`;
+      const mentionedMember =
+        interactionOptions.getMember(option) ??
+        interactionOptions.getUser(option);
+
       if (mentionedMember) {
         members.push(mentionedMember);
       }
