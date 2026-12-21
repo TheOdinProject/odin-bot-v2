@@ -43,6 +43,9 @@ const { rotations } = require('../services/rotations');
     console.error('Failed to seed database with rotations:', error);
   } finally {
     client.release();
-    await db.end();
+
+    if (ranAsStandaloneScript) {
+      await db.end();
+    }
   }
 })();
