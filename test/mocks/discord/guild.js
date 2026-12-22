@@ -30,7 +30,13 @@ class Guild {
   get members() {
     return {
       cache: this.#members,
-      fetch: (memberId) => this.#members.get(memberId),
+      fetch: async (memberId) => {
+        const member = this.#members.get(memberId);
+        if (!member) {
+          throw new Error();
+        }
+        return member;
+      },
     };
   }
 

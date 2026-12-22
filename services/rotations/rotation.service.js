@@ -1,193 +1,233 @@
-const { escapeMarkdown } = require('discord.js');
-const RedisService = require('../redis');
+const { escapeMarkdown, GuildMember } = require('discord.js');
+const db = require('../../db');
 
 class RotationService {
-  constructor(rotationName, keyName) {
-    this.rotationName = rotationName;
-    this.keyName = keyName;
-    this.redis = RedisService.getInstance();
+  static rotations = [];
+
+  constructor(name) {
+    this.name = name;
+    RotationService.rotations.push(name);
   }
 
   async #getQueue() {
-    const members = await this.redis.lrange(this.keyName, 0, -1);
-    return members;
-  }
-
-  async #addMembers(memberIds) {
-    const queue = await this.#getQueue();
-
-    const newMemberIds = memberIds.filter((id) => !queue?.includes(id));
-
-    if (newMemberIds.length > 0) {
-      await this.redis.rpush(this.keyName, newMemberIds);
-    }
-
-    return newMemberIds;
-  }
-
-  static #getFormattedPings(memberIds) {
-    return memberIds.reduce((acc, id) => `${acc} <@${id}>`, '');
-  }
-
-  async #getDisplayNames(members, server) {
-    this.displayNames = members.map(async (memberId) => {
-      const member = await server.members.fetch(memberId);
-      return escapeMarkdown(member.nickname || member.user.username);
-    });
-
-    return Promise.all(this.displayNames);
-  }
-
-  async #getFormattedQueue(interaction) {
-    const members = await this.#getQueue();
-    const membersDisplayNames = await this.#getDisplayNames(
-      members,
-      interaction.guild,
+    const { rows } = await db.query(
+      'SELECT queue FROM rotations WHERE name = $1;',
+      [this.name],
     );
-    const formattedQueue = membersDisplayNames
-      .map((name, i) => `${name} ${i === 0 ? '*(current)* >' : '>'}`)
-      .join(' ');
 
+    const rowFound = Boolean(rows.length);
+    const currentQueue = rows[0]?.queue;
+
+    return [currentQueue, rowFound];
+  }
+
+  async #idsToMembers(ids, guild) {
+    return Promise.all(
+      ids.map(async (memberId) => {
+        try {
+          return await guild.members.fetch(memberId);
+        } catch {
+          return memberId;
+        }
+      }),
+    );
+  }
+
+  async #formatQueue(queue, guild) {
+    const queueMembers = await this.#idsToMembers(queue, guild);
+
+    const formattedQueue = queueMembers
+      .map((member, i) => {
+        const displayName =
+          member instanceof GuildMember
+            ? member.nickname || member.user.username
+            : `User not in server (ID: ${member})`;
+        return `${escapeMarkdown(displayName)} ${i === 0 ? '*(current)* >' : '>'}`;
+      })
+      .join(' ');
     const capitalizedRotationName =
-      this.rotationName[0].toUpperCase() + this.rotationName.slice(1);
+      this.name[0].toUpperCase() + this.name.slice(1);
+
     return formattedQueue
       ? `${capitalizedRotationName} rotation queue order: ${formattedQueue}`
       : 'No members';
   }
 
-  async #handleAddMembers(members, interaction) {
+  async #add({ currentQueue, mentionedMembers, interaction }) {
+    const addedMembers = [];
+    const membersAlreadyInQueue = [];
+    let nonMembersMentioned = false;
+
+    for (const member of mentionedMembers) {
+      const inServer = member instanceof GuildMember;
+      if (!inServer) {
+        nonMembersMentioned = true;
+        continue;
+      }
+
+      if (currentQueue.includes(member.id)) {
+        membersAlreadyInQueue.push(member);
+      } else if (!addedMembers.includes(member)) {
+        addedMembers.push(member);
+      }
+    }
+
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue = array_cat(queue, $1::text[])
+        WHERE name = $2
+        RETURNING queue;
+      `,
+      [addedMembers.map(({ id }) => id), this.name],
+    );
+
     let reply = '';
-    const memberIds = members.map((member) => member?.id || member);
-    const addedIds = await this.#addMembers(memberIds);
+    if (nonMembersMentioned) {
+      reply +=
+        "Tried to add a user who isn't in the server - user not added to the queue\n\n";
+    }
+    if (membersAlreadyInQueue.length) {
+      const mentions = membersAlreadyInQueue.map((member) => member.toString());
+      reply += `${mentions.join(' ')} not added as they are already in the queue\n\n`;
+    }
+    if (addedMembers.length) {
+      const mentions = addedMembers.map((member) => member.toString());
+      reply += `${mentions.join(' ')} successfully added to the queue\n\n`;
+    }
 
-    if (addedIds.length !== memberIds.length) {
-      const nonAddedIds = memberIds.filter((id) => !addedIds.includes(id));
-      const nonAddedNames = await this.#getDisplayNames(
-        nonAddedIds,
-        interaction.guild,
+    const newQueue = rows[0].queue;
+    reply += await this.#formatQueue(newQueue, interaction.guild);
+
+    return await interaction.reply(reply);
+  }
+
+  async #remove({ memberToRemove, interaction }) {
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue = array_remove(queue, $1)
+        WHERE name = $2
+        RETURNING queue;
+      `,
+      [memberToRemove.id, this.name],
+    );
+
+    const newQueue = rows[0].queue;
+    const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
+    return await interaction.reply(
+      `${memberToRemove} removed from the queue\n\n${formattedQueue}`,
+    );
+  }
+
+  async #swap({ mentionedMembers, interaction }) {
+    const [firstMember, secondMember] = mentionedMembers;
+
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue[array_position(queue, $1)] = $2,
+          queue[array_position(queue, $2)] = $1
+        WHERE name = $3
+          AND $1 = ANY(queue)
+          AND $2 = ANY(queue)
+        RETURNING queue;
+      `,
+      [firstMember.id, secondMember.id, this.name],
+    );
+
+    if (!rows.length) {
+      return await interaction.reply(
+        'Could not swap as not all provided values are in the queue',
       );
-      const formattedNonAddedNames = nonAddedNames
-        .reduce((acc, name) => `${acc} ${name},`, '')
-        .slice(0, -1);
-      reply += `${formattedNonAddedNames} not added as they are already in the queue\n\n`;
     }
 
-    if (addedIds.length > 0) {
-      const addedNotifications = RotationService.#getFormattedPings(addedIds);
-      reply += `${addedNotifications} successfully added to the queue\n\n`;
-    }
-
-    reply += await this.#getFormattedQueue(interaction);
-
-    interaction.reply(reply.trim());
+    const newQueue = rows[0].queue;
+    const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
+    return await interaction.reply(
+      `${firstMember} swapped with ${secondMember}\n\n${formattedQueue}`,
+    );
   }
 
-  async #createQueue(members) {
-    await this.redis.del(this.keyName);
-    await this.#addMembers(members);
+  async #rotate({ interaction }) {
+    const { rows } = await db.query(
+      `
+        UPDATE rotations
+        SET queue = array_append(queue[2:], queue[1])
+        WHERE name = $1
+        RETURNING queue;
+      `,
+      [this.name],
+    );
+
+    const newQueue = rows[0].queue;
+    const formattedQueue = await this.#formatQueue(newQueue, interaction.guild);
+    return await interaction.reply(
+      `<@${newQueue[0]}>, it's your turn for the ${this.name} rotation\n\n${formattedQueue}`,
+    );
   }
 
-  async #swapMembers(memberIds) {
-    const [firstMember, secondMember] = memberIds;
-    const queue = await this.#getQueue();
-
-    const firstMemberIndex = queue.indexOf(firstMember);
-    const secondMemberIndex = queue.indexOf(secondMember);
-
-    queue[firstMemberIndex] = secondMember;
-    queue[secondMemberIndex] = firstMember;
-
-    await this.#createQueue(queue);
-  }
-
-  async #handleSwapMembers(members, interaction) {
-    const memberIds = members.map((member) => member.id);
-    await this.#swapMembers(memberIds);
-
-    const swappedMemberPings = RotationService.#getFormattedPings(memberIds);
-    let reply = `${swappedMemberPings} swapped position in the queue\n\n`;
-    reply += await this.#getFormattedQueue(interaction);
-
-    interaction.reply(reply.trim());
-  }
-
-  async #rotateQueue() {
-    const previousMember = await this.redis.lpop(this.keyName);
-    await this.#addMembers([previousMember]);
-
-    const memberToPing = await this.redis.lindex(this.keyName, 0);
-    return memberToPing;
-  }
-
-  async #handleRotateQueue(interaction) {
-    const memberToPing = await this.#rotateQueue(interaction);
-
-    let reply = `<@${memberToPing}> it's your turn for the ${this.rotationName} rotation.\n\n`;
-    reply += await this.#getFormattedQueue(interaction);
-
-    interaction.reply(reply.trim());
-  }
-
-  async #removeMember(memberId) {
-    await this.redis.lrem(this.keyName, 0, memberId);
-  }
-
-  async #handleRemoveMember(member, interaction) {
-    const memberId = member.id;
-    await this.#removeMember(memberId);
-
-    let reply = `<@${memberId}> removed from the queue\n\n`;
-    reply += await this.#getFormattedQueue(interaction);
-
-    interaction.reply(reply.trim());
+  async #read({ currentQueue, interaction }) {
+    const formattedQueue = await this.#formatQueue(
+      currentQueue,
+      interaction.guild,
+    );
+    return await interaction.reply(formattedQueue);
   }
 
   #getMembers(interactionOptions) {
-    this.members = [];
+    const members = [];
     for (let i = 0; i < 10; i += 1) {
-      this.members.push(interactionOptions.getUser(`user${i}`));
+      const option = `user${i}`;
+      const mentionedMember =
+        interactionOptions.getMember(option) ??
+        interactionOptions.getUser(option);
+
+      if (mentionedMember) {
+        members.push(mentionedMember);
+      }
     }
-    return this.members.filter((member) => member);
+    return members;
   }
 
   async handleInteraction(interaction) {
-    const actionType = interaction.options.getSubcommand();
+    const subcommand = interaction.options.getSubcommand();
 
-    const currentQueue = await this.#getQueue();
-    const currentQueueLength = currentQueue?.length || 0;
-
-    if (
-      currentQueueLength < 2 &&
-      actionType !== 'add' &&
-      actionType !== 'remove'
-    ) {
-      await interaction.reply(
-        'Less than two members in the queue. Try adding some with `/triage add`!',
+    const [currentQueue, rowFound] = await this.#getQueue();
+    if (!rowFound) {
+      return await interaction.reply(
+        `No rotation called "${this.name}" found in the database! This should be automatically seeded on bot startup, so check that.`,
       );
-      return;
     }
 
-    const members = this.#getMembers(interaction.options);
+    const subcommandsNeedingMultipleMembers = ['swap', 'rotate'];
+    if (
+      currentQueue.length < 2 &&
+      subcommandsNeedingMultipleMembers.includes(subcommand)
+    ) {
+      return await interaction.reply(
+        'Fewer than two members in the queue. Try adding some with the `add` subcommand!',
+      );
+    }
 
-    switch (actionType) {
+    const mentionedMembers = this.#getMembers(interaction.options);
+
+    switch (subcommand) {
       case 'add':
-        await this.#handleAddMembers(members, interaction);
-        return;
-      case 'swap':
-        await this.#handleSwapMembers(members, interaction);
-        return;
+        return await this.#add({ currentQueue, mentionedMembers, interaction });
       case 'remove':
-        await this.#handleRemoveMember(members[0], interaction);
-        return;
+        return await this.#remove({
+          memberToRemove: mentionedMembers[0],
+          interaction,
+        });
+      case 'swap':
+        return await this.#swap({ mentionedMembers, interaction });
       case 'rotate':
-        await this.#handleRotateQueue(interaction);
-        return;
+        return await this.#rotate({ interaction });
       default:
+        return await this.#read({ currentQueue, interaction });
     }
-
-    const reply = await this.#getFormattedQueue(interaction);
-    await interaction.reply(reply.trim());
   }
 }
 
-module.exports = { RotationService };
+module.exports = RotationService;
