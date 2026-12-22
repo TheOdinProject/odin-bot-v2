@@ -30,17 +30,23 @@ const RedisService = require('../services/redis');
       `,
       [uniqueOpencollectiveUsernames],
     );
+
+    const countMatch = uniqueOpencollectiveUsernames.length === rows.length;
     console.log(
       `
       ${uniqueOpencollectiveUsernames.length} unique Open Collective usernames in Redis
       ${rows.length} of those users now in the DB
 
-      ${uniqueOpencollectiveUsernames.length === rows.length ? 'All good!' : 'Count mismatch!'}
+      ${countMatch ? 'All good!' : 'Count mismatch!'}
       `,
     );
     await db.end();
+
+    if (!countMatch) {
+      throw new Error('Count mismatch');
+    }
   } catch (error) {
     console.error('Something went wrong migrating the usernames!');
-    console.error(error);
+    throw error;
   }
 })();
