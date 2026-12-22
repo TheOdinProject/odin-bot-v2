@@ -122,10 +122,10 @@ At this point, your cloned version of Odin Bot should come online and its comman
 To update this codebase's Node version compatibility (assuming a maintainer has agreed to it), use our `pin-node` npm script and set the new semver value as the `NEW_NODE_VERSION` environment variable. For example, to pin Node compatibility to `^26`, run:
 
 ```bash
-NEW_NODE_VERSION=^26 npm run pin-node
+NEW_NODE_VERSION=^26 npm run pin-node --force
 ```
 
-The updated files can then be committed and PRed.
+The `--force` flag prevents npm from blocking the script if you had switched to the new Node version first. The updated files can then be committed and PRed.
 
 ## Changes to the Database
 
