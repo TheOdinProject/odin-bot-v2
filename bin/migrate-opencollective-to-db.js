@@ -15,6 +15,8 @@ const RedisService = require('../services/redis');
     );
     redis.end();
 
+    const uniqueOpencollectiveUsernames = [...new Set(opencollectiveUsernames)];
+
     // Want to make sure all Redis IDs are now in the DB
     // (could end up in DB before running this, even if very low chance)
     // Must do no-op UPDATE to include conflict row in RETURNING
@@ -26,14 +28,14 @@ const RedisService = require('../services/redis');
         DO UPDATE SET username = EXCLUDED.username
         RETURNING *;
       `,
-      [opencollectiveUsernames],
+      [uniqueOpencollectiveUsernames],
     );
     console.log(
       `
-      ${opencollectiveUsernames.length} Open Collective usernames in Redis
+      ${uniqueOpencollectiveUsernames.length} unique Open Collective usernames in Redis
       ${rows.length} of those users now in the DB
 
-      ${opencollectiveUsernames.length === rows.length ? 'All good!' : 'Count mismatch!'}
+      ${uniqueOpencollectiveUsernames.length === rows.length ? 'All good!' : 'Count mismatch!'}
       `,
     );
     await db.end();
