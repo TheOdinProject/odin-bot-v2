@@ -3,9 +3,8 @@ const OpenCollectiveService = require('./opencollective.service');
 const db = require('../../db');
 const config = require('../../config');
 const {
-  nonBacker,
-  backerWithRole,
-  backerWithoutRole,
+  unverified,
+  verifiedBacker,
 } = require('../../test/mocks/database-users/opencollective');
 
 const replies = {
@@ -40,9 +39,12 @@ beforeEach(async () => {
   await db.query(
     `
       INSERT INTO verified_opencollective_usernames
-      VALUES ($1);
+      VALUES ($1), ($2);
     `,
-    [backerWithRole.opencollectiveUsername],
+    [
+      verifiedBacker.withRole.opencollectiveUsername,
+      verifiedBacker.withoutRole.opencollectiveUsername,
+    ],
   );
 
   jest.clearAllMocks();
@@ -53,7 +55,7 @@ afterAll(async () => {
 });
 
 describe('Member already has the backer role', () => {
-  const interaction = createInteraction(backerWithRole);
+  const interaction = createInteraction(verifiedBacker.withRole);
 
   it('replies with existing backer message', async () => {
     await OpenCollectiveService.handleInteraction(interaction);
@@ -81,7 +83,7 @@ describe('Member does not have the backer role', () => {
       );
     });
 
-    const interaction = createInteraction(nonBacker);
+    const interaction = createInteraction(unverified.nonBacker);
 
     it('replies with failure message', async () => {
       await OpenCollectiveService.handleInteraction(interaction);
@@ -105,12 +107,17 @@ describe('Member does not have the backer role', () => {
     beforeEach(() => {
       fetchSpy.mockResolvedValue(
         createOpenCollectiveResponse({
-          data: { account: { memberOf: { nodes: [] } } },
+          data: {
+            account: {
+              memberOf: { nodes: [] },
+              slug: unverified.nonBacker.opencollectiveUsername,
+            },
+          },
         }),
       );
     });
 
-    const interaction = createInteraction(nonBacker);
+    const interaction = createInteraction(unverified.nonBacker);
 
     it('replies with failure message', async () => {
       await OpenCollectiveService.handleInteraction(interaction);
@@ -124,7 +131,7 @@ describe('Member does not have the backer role', () => {
       await OpenCollectiveService.handleInteraction(interaction);
       const { rows } = await db.query(
         'SELECT * FROM verified_opencollective_usernames WHERE username = $1;',
-        [nonBacker.opencollectiveUsername],
+        [unverified.nonBacker.opencollectiveUsername],
       );
 
       expect(rows).toHaveLength(0);
@@ -132,55 +139,73 @@ describe('Member does not have the backer role', () => {
   });
 
   describe('Open Collective account backs TOP', () => {
-    beforeEach(() => {
-      fetchSpy.mockResolvedValue(
-        createOpenCollectiveResponse({
-          data: {
-            account: {
-              memberOf: { nodes: [{ account: { slug: 'theodinproject' } }] },
+    describe('Is not yet verified', () => {
+      beforeEach(() => {
+        fetchSpy.mockResolvedValue(
+          createOpenCollectiveResponse({
+            data: {
+              account: {
+                memberOf: { nodes: [{ account: { slug: 'theodinproject' } }] },
+                slug: unverified.backer.opencollectiveUsername,
+              },
             },
-          },
-        }),
-      );
-    });
+          }),
+        );
+      });
 
-    it('replies with success message when member is a new backer', async () => {
-      const interaction = createInteraction(nonBacker);
-      await OpenCollectiveService.handleInteraction(interaction);
-      expect(interaction.reply).toHaveBeenCalledWith({
-        content: replies.success,
-        flags: MessageFlags.Ephemeral,
+      it('replies with success message when member is a new backer', async () => {
+        const interaction = createInteraction(unverified.backer);
+        await OpenCollectiveService.handleInteraction(interaction);
+        expect(interaction.reply).toHaveBeenCalledWith({
+          content: replies.success,
+          flags: MessageFlags.Ephemeral,
+        });
+      });
+
+      it("inserts new backer's username into database", async () => {
+        const interaction = createInteraction(unverified.backer);
+        await OpenCollectiveService.handleInteraction(interaction);
+        const { rows } = await db.query(
+          'SELECT * FROM verified_opencollective_usernames WHERE username = $1;',
+          [verifiedBacker.withoutRole.opencollectiveUsername],
+        );
+
+        expect(rows[0].username).toBe('verifiedBackerWithoutRole');
       });
     });
 
-    it("inserts new backer's username into database", async () => {
-      const interaction = createInteraction(nonBacker);
-      await OpenCollectiveService.handleInteraction(interaction);
-      const { rows } = await db.query(
-        'SELECT * FROM verified_opencollective_usernames WHERE username = $1;',
-        [nonBacker.opencollectiveUsername],
-      );
-
-      expect(rows[0].username).toBe('member');
-    });
-
-    it('replies with failure message when username already in database', async () => {
-      const interaction = createInteraction(backerWithoutRole);
-      await OpenCollectiveService.handleInteraction(interaction);
-      expect(interaction.reply).toHaveBeenCalledWith({
-        content: replies.failure,
-        flags: MessageFlags.Ephemeral,
+    describe('Is already verified', () => {
+      beforeEach(() => {
+        fetchSpy.mockResolvedValue(
+          createOpenCollectiveResponse({
+            data: {
+              account: {
+                memberOf: { nodes: [{ account: { slug: 'theodinproject' } }] },
+                slug: verifiedBacker.withoutRole.opencollectiveUsername,
+              },
+            },
+          }),
+        );
       });
-    });
 
-    it('does not duplicate existing username in database', async () => {
-      const interaction = createInteraction(backerWithoutRole);
-      const query = 'SELECT * FROM verified_opencollective_usernames;';
-      const preInteraction = await db.query(query);
-      await OpenCollectiveService.handleInteraction(interaction);
-      const postInteraction = await db.query(query);
+      it('replies with failure message when username already in database', async () => {
+        const interaction = createInteraction(verifiedBacker.withoutRole);
+        await OpenCollectiveService.handleInteraction(interaction);
+        expect(interaction.reply).toHaveBeenCalledWith({
+          content: replies.failure,
+          flags: MessageFlags.Ephemeral,
+        });
+      });
 
-      expect(postInteraction.rows).toEqual(preInteraction.rows);
+      it('does not duplicate existing username in database', async () => {
+        const interaction = createInteraction(verifiedBacker.withoutRole);
+        const query = 'SELECT * FROM verified_opencollective_usernames;';
+        const preInteraction = await db.query(query);
+        await OpenCollectiveService.handleInteraction(interaction);
+        const postInteraction = await db.query(query);
+
+        expect(postInteraction.rows).toEqual(preInteraction.rows);
+      });
     });
   });
 });

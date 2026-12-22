@@ -15,7 +15,10 @@ const RedisService = require('../services/redis');
     );
     redis.end();
 
-    const uniqueOpencollectiveUsernames = [...new Set(opencollectiveUsernames)];
+    // OC usernames are case-insensitive
+    const uniqueOpencollectiveUsernames = [
+      ...new Set(opencollectiveUsernames.map((name) => name.toLowerCase())),
+    ];
 
     // Want to make sure all Redis IDs are now in the DB
     // (could end up in DB before running this, even if very low chance)

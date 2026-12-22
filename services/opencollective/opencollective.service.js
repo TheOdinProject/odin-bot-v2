@@ -41,8 +41,10 @@ class OpenCollectiveService {
       });
     }
 
+    // opencollective check is case-insensitive
+    // so DB should store that actual username not the command option
     const isNewBacker = await this.#storeOpenCollectiveUsername(
-      openCollectiveUsername,
+      data.account.slug,
     );
 
     if (isNewBacker) {
