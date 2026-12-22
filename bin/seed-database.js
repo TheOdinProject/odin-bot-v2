@@ -6,43 +6,25 @@ if (ranAsStandaloneScript) {
 }
 
 const db = require('../db');
-const { rotations } = require('../services/rotations');
+const RotationService = require('../services/rotations');
 
 (async () => {
   console.log('Seeding database...');
 
-  // Must use single client instead of pool for transactions: https://node-postgres.com/features/transactions
-  const client = await db.connect();
-
   try {
-    await client.query('BEGIN');
-
-    await client.query(
+    await db.query(
       `
         INSERT INTO rotations
         SELECT * FROM unnest($1::text[])
         ON CONFLICT (name) DO NOTHING;
       `,
-      [rotations],
-    );
-    await client.query(
-      `
-        DELETE FROM rotations
-        WHERE NOT (name = ANY($1::text[]));
-      `,
-      [rotations],
+      [RotationService.rotations],
     );
 
-    await client.query('COMMIT');
-
-    console.log('Transaction completed: database successfully seeded!');
+    console.log('Database successfully seeded!');
   } catch (error) {
-    await client.query('ROLLBACK');
-
     // Perhaps consider Discord webhook here? e.g. in case of transient DB failure
     console.error('Failed to seed database with rotations:', error);
-  } finally {
-    client.release();
 
     if (ranAsStandaloneScript) {
       await db.end();
