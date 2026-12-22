@@ -53,6 +53,16 @@ CREATE TABLE public.points (
 
 
 --
+-- Name: rotations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rotations (
+    name text NOT NULL,
+    queue text[] DEFAULT ARRAY[]::text[] NOT NULL
+);
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -87,6 +97,14 @@ ALTER TABLE ONLY public.points
 
 
 --
+-- Name: rotations rotations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rotations
+    ADD CONSTRAINT rotations_pkey PRIMARY KEY (name);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -115,6 +133,6 @@ ALTER TABLE ONLY public.verified_opencollective_usernames
 
 INSERT INTO public.schema_migrations (version) VALUES
     ('20260627132736'),
+    ('20260816193351'),
     ('20260628181723'),
     ('20260817204135');
->>>>>>> main
