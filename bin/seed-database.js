@@ -12,6 +12,9 @@ const RotationService = require('../services/rotations');
   console.log('Seeding database...');
 
   try {
+    // Only handles automatic insertion of rotations
+    // Automatic deletion not done as it may not be desirable in dev,
+    // and in the context of rotations, orphaned rows will be few and far between
     await db.query(
       `
         INSERT INTO rotations
