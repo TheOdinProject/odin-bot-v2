@@ -40,6 +40,10 @@ if (Object.entries(cliArgs).length === 0) {
       'DELETE FROM getting_hired_participants WHERE discord_id = $1',
       [discordId],
     );
+    await client.query(
+      'UPDATE rotations SET queue = array_remove(queue, $1);',
+      [discordId],
+    );
 
     await client.query('COMMIT');
     console.log('Transaction completed: User data successfully deleted.');
