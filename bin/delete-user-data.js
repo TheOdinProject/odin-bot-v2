@@ -17,6 +17,31 @@
 const { parseArgs } = require('node:util');
 const db = require('../db');
 
+function reportOutcome(cliArgs, tables) {
+  const deletionsMade = {};
+
+  for (const option of Object.keys(cliArgs)) {
+    deletionsMade[option] = false;
+
+    for (const [table, { rowCount }] of Object.entries(tables[option])) {
+      if (rowCount === 0) {
+        continue;
+      }
+
+      deletionsMade[option] = true;
+      console.log(
+        `${option} "${cliArgs[option]}" deleted from "${table}": ${rowCount} row${rowCount > 1 ? 's' : ''}`,
+      );
+    }
+
+    if (!deletionsMade[option]) {
+      console.log(
+        `\n"${option}" provided but no data found for the value "${cliArgs[option]}" - please check if the value is correct.`,
+      );
+    }
+  }
+}
+
 const cliArgs = parseArgs({
   options: {
     discordId: { type: 'string' },
@@ -97,28 +122,3 @@ Please provide one or more of the following options:
     await db.end();
   }
 })();
-
-function reportOutcome(cliArgs, tables) {
-  let deletionsMade = {};
-
-  for (const option of Object.keys(cliArgs)) {
-    deletionsMade[option] = false;
-
-    for (const [table, { rowCount }] of Object.entries(tables[option])) {
-      if (rowCount === 0) {
-        continue;
-      }
-
-      deletionsMade[option] = true;
-      console.log(
-        `${option} "${cliArgs[option]}" deleted from "${table}": ${rowCount} row${rowCount > 1 ? 's' : ''}`,
-      );
-    }
-
-    if (!deletionsMade[option]) {
-      console.log(
-        `\n"${option}" provided but no data found for the value "${cliArgs[option]}" - please check if the value is correct.`,
-      );
-    }
-  }
-}
