@@ -7,7 +7,6 @@ Before continuing through this guide, be sure you've read our [general contribut
 - [Setting Up Odin Bot on Your Server](#setting-up-odin-bot-on-your-server)
   - [Initial Setup](#initial-setup)
   - [Set up PostgreSQL](#set-up-postgresql)
-  - [Install Redis](#install-redis)
   - [Getting Discord Credentials](#getting-discord-credentials)
   - [Adjust the Bot Settings](#adjust-the-bot-settings)
   - [Invite the Bot to Your Server and Run it Locally](#invite-the-bot-to-your-server-and-run-it-locally)
@@ -54,14 +53,6 @@ Leaving the other items as they are with their `''` will not cause issues for no
    ```
 
 1. Run `npm run migrate:only` to apply all the migrations and ensure your development database follows the most up-to-date schema. The bot will not start if there are pending migrations.
-
-### Install Redis
-
-If you already have Redis installed, you can skip this section.
-
-1. Go to [Redis' install page](https://redis.io/docs/latest/operate/oss_and_stack/install/install-redis/).
-1. Follow the installation instructions for your OS to install Redis.
-1. Be sure to start the Redis service before starting Odin Bot locally.
 
 ### Getting Discord Credentials
 

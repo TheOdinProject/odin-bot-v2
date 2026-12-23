@@ -1,6 +1,5 @@
 const { Client, GatewayIntentBits, Partials } = require('discord.js');
 const { token, channels } = require('./config');
-const RedisService = require('./services/redis');
 const MissingEnvVarError = require('./utils/errors/missing-env-var');
 const DatabaseError = require('./utils/errors/database');
 const DuplicateIdsError = require('./utils/errors/duplicate-ids');
@@ -19,8 +18,6 @@ const duplicateKeys = DuplicateIdsError.getDuplicateIds(channels);
 if (duplicateKeys.length) {
   throw new DuplicateIdsError(duplicateKeys);
 }
-
-RedisService.init();
 
 // must deploy commands first to register what rotations need to be seeded)
 require('./bin/deploy-commands');
