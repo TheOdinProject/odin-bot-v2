@@ -1,0 +1,19 @@
+name: Reviewed Install Scripts
+on:
+  pull_request:
+    paths:
+      - 'package*.json'
+
+jobs:
+  check:
+    name: Check all install scripts are reviewed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: 'package.json'
+
+      - name: Check for install scripts
+        run: node bin/check-install-scripts.js
