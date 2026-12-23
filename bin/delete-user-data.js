@@ -37,42 +37,58 @@ Please provide one or more of the following options:
 
 (async () => {
   const { discordId, openCollective } = cliArgs;
+  const tables = {};
+  for (const option of Object.keys(cliArgs)) {
+    tables[option] = {};
+  }
 
   // Must use single client instead of pool for transactions: https://node-postgres.com/features/transactions
   const client = await db.connect();
 
   try {
+    console.log('Beginning data deletion...\n');
+
     await client.query('BEGIN');
 
-    // Data deletion queries go here
+    // DATA DELETION QUERIES START
 
-    if (discordId) {
-      await client.query('DELETE FROM points WHERE discord_id = $1', [
-        discordId,
-      ]);
-      await client.query(
-        'DELETE FROM getting_hired_participants WHERE discord_id = $1',
+    if (discordId !== undefined) {
+      tables.discordId.points = await client.query(
+        'DELETE FROM points WHERE discord_id = $1 RETURNING *',
         [discordId],
       );
-      await client.query(
+      tables.discordId.getting_hired_participants = await client.query(
+        'DELETE FROM getting_hired_participants WHERE discord_id = $1 RETURNING *',
+        [discordId],
+      );
+      tables.discordId.rotations = await client.query(
         `
         UPDATE rotations
         SET queue = array_remove(queue, $1)
         WHERE $1 = ANY(queue)
+        RETURNING *
         `,
         [discordId],
       );
     }
 
-    if (openCollective) {
-      await client.query(
-        'DELETE FROM verified_opencollective_usernames WHERE username = $1',
-        [openCollective],
-      );
+    if (openCollective !== undefined) {
+      tables.openCollective.verified_opencollective_usernames =
+        await client.query(
+          `
+          DELETE FROM verified_opencollective_usernames
+          WHERE username = $1
+          RETURNING *
+          `,
+          [openCollective],
+        );
     }
 
+    // DATA DELETION QUERIES END
+
     await client.query('COMMIT');
-    console.log('Transaction completed: User data successfully deleted.');
+
+    reportOutcome(cliArgs, tables);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -81,3 +97,28 @@ Please provide one or more of the following options:
     await db.end();
   }
 })();
+
+function reportOutcome(cliArgs, tables) {
+  let deletionsMade = {};
+
+  for (const option of Object.keys(cliArgs)) {
+    deletionsMade[option] = false;
+
+    for (const [table, { rowCount }] of Object.entries(tables[option])) {
+      if (rowCount === 0) {
+        continue;
+      }
+
+      deletionsMade[option] = true;
+      console.log(
+        `${option} "${cliArgs[option]}" deleted from "${table}": ${rowCount} row${rowCount > 1 ? 's' : ''}`,
+      );
+    }
+
+    if (!deletionsMade[option]) {
+      console.log(
+        `\n"${option}" provided but no data found for the value "${cliArgs[option]}" - please check if the value is correct.`,
+      );
+    }
+  }
+}
