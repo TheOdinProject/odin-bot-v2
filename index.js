@@ -19,8 +19,11 @@ if (duplicateKeys.length) {
   throw new DuplicateIdsError(duplicateKeys);
 }
 
-const events = require('./events');
+// must deploy commands first to register what rotations need to be seeded)
 require('./bin/deploy-commands');
+require('./bin/seed-database');
+
+const events = require('./events');
 
 // PRIVILIGED INTENT ACCESS (MessageContent + GuildMembers) TEMPORARILY DISABLED AS STILL IN REVIEW SO OTHER FEATURES STILL WORK
 // WILL BE RESTORED ONCE APPROVED

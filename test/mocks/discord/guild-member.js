@@ -4,6 +4,8 @@ const User = require('./user');
 
 class GuildMember {
   #roles = new Collection();
+  #mockAddRole = jest.fn((role) => this.#roles.set(role.id, role));
+
   constructor({ id, username, nickname, guild, roles = [] }) {
     this.user = new User({ id, username });
     this.nickname = nickname;
@@ -28,7 +30,7 @@ class GuildMember {
   get roles() {
     return {
       cache: this.#roles,
-      add: (role) => this.#roles.set(role.id, role),
+      add: this.#mockAddRole,
     };
   }
 

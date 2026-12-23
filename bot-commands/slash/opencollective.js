@@ -15,10 +15,10 @@ module.exports = {
     ),
   execute: async (interaction) => {
     try {
-      await OpenCollectiveService.handleInteraction(interaction);
+      return await OpenCollectiveService.handleInteraction(interaction);
     } catch (error) {
       console.error(error);
-      await interaction.reply({
+      return await interaction.reply({
         content: 'Something went wrong. Please try again later.',
         flags: MessageFlags.Ephemeral,
       });
