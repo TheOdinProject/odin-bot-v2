@@ -72,6 +72,15 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: verified_opencollective_usernames; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.verified_opencollective_usernames (
+    username text NOT NULL
+);
+
+
+--
 -- Name: getting_hired_participants getting_hired_participants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -104,6 +113,14 @@ ALTER TABLE ONLY public.schema_migrations
 
 
 --
+-- Name: verified_opencollective_usernames verified_opencollective_usernames_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.verified_opencollective_usernames
+    ADD CONSTRAINT verified_opencollective_usernames_pkey PRIMARY KEY (username);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
@@ -117,4 +134,5 @@ ALTER TABLE ONLY public.schema_migrations
 INSERT INTO public.schema_migrations (version) VALUES
     ('20260627132736'),
     ('20260816193351'),
-    ('20260628181723');
+    ('20260628181723'),
+    ('20260817204135');
