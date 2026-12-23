@@ -21,6 +21,9 @@ function reportOutcome(cliArgs, tables) {
   const deletionsMade = {};
 
   for (const option of Object.keys(cliArgs)) {
+    // purely for visual formatting
+    console.log('');
+
     deletionsMade[option] = false;
 
     for (const [table, { rowCount }] of Object.entries(tables[option])) {
@@ -36,7 +39,7 @@ function reportOutcome(cliArgs, tables) {
 
     if (!deletionsMade[option]) {
       console.log(
-        `\n"${option}" provided but no data found for the value "${cliArgs[option]}" - please check if the value is correct.`,
+        `"${option}" provided but no data found for the value "${cliArgs[option]}" - please check if the value is correct.`,
       );
     }
   }
@@ -71,7 +74,7 @@ Please provide one or more of the following options:
   const client = await db.connect();
 
   try {
-    console.log('Beginning data deletion...\n');
+    console.log('Beginning data deletion...');
 
     await client.query('BEGIN');
 
