@@ -101,6 +101,12 @@ describe('Member does not have the backer role', () => {
 
       expect(postInteraction.rows).toEqual(preInteraction.rows);
     });
+
+    it('does not give the backer role', async () => {
+      await OpenCollectiveService.handleInteraction(interaction);
+
+      expect(interaction.member.roles.add).not.toHaveBeenCalled();
+    });
   });
 
   describe('Open Collective account does not back TOP', () => {
@@ -136,6 +142,12 @@ describe('Member does not have the backer role', () => {
 
       expect(rows).toHaveLength(0);
     });
+
+    it('does not give the backer role', async () => {
+      await OpenCollectiveService.handleInteraction(interaction);
+
+      expect(interaction.member.roles.add).not.toHaveBeenCalled();
+    });
   });
 
   describe('Open Collective account backs TOP', () => {
@@ -153,8 +165,9 @@ describe('Member does not have the backer role', () => {
         );
       });
 
+      const interaction = createInteraction(unverified.backer);
+
       it('replies with success message when member is a new backer', async () => {
-        const interaction = createInteraction(unverified.backer);
         await OpenCollectiveService.handleInteraction(interaction);
         expect(interaction.reply).toHaveBeenCalledWith({
           content: replies.success,
@@ -163,14 +176,21 @@ describe('Member does not have the backer role', () => {
       });
 
       it("inserts new backer's username into database", async () => {
-        const interaction = createInteraction(unverified.backer);
         await OpenCollectiveService.handleInteraction(interaction);
         const { rows } = await db.query(
           'SELECT * FROM verified_opencollective_usernames WHERE username = $1;',
-          [verifiedBacker.withoutRole.opencollectiveUsername],
+          [unverified.backer.opencollectiveUsername],
         );
 
-        expect(rows[0].username).toBe('verifiedBackerWithoutRole');
+        expect(rows[0].username).toBe('unverifiedBacker');
+      });
+
+      it('gives the backer role', async () => {
+        await OpenCollectiveService.handleInteraction(interaction);
+
+        expect(interaction.member.roles.add).toHaveBeenCalledWith(
+          config.roles.backer,
+        );
       });
     });
 
@@ -188,8 +208,9 @@ describe('Member does not have the backer role', () => {
         );
       });
 
+      const interaction = createInteraction(verifiedBacker.withoutRole);
+
       it('replies with failure message when username already in database', async () => {
-        const interaction = createInteraction(verifiedBacker.withoutRole);
         await OpenCollectiveService.handleInteraction(interaction);
         expect(interaction.reply).toHaveBeenCalledWith({
           content: replies.failure,
@@ -198,13 +219,18 @@ describe('Member does not have the backer role', () => {
       });
 
       it('does not duplicate existing username in database', async () => {
-        const interaction = createInteraction(verifiedBacker.withoutRole);
         const query = 'SELECT * FROM verified_opencollective_usernames;';
         const preInteraction = await db.query(query);
         await OpenCollectiveService.handleInteraction(interaction);
         const postInteraction = await db.query(query);
 
         expect(postInteraction.rows).toEqual(preInteraction.rows);
+      });
+
+      it('does not give the backer role', async () => {
+        await OpenCollectiveService.handleInteraction(interaction);
+
+        expect(interaction.member.roles.add).not.toHaveBeenCalled();
       });
     });
   });
