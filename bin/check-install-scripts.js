@@ -9,7 +9,7 @@ function parse(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-const allowedScripts = parse('./package.json').allowScripts;
+const reviewedScripts = parse('./package.json').allowScripts;
 const { packages } = parse('./package-lock.json');
 
 // default is undefined and 0 makes for a more explicit condition later
@@ -25,17 +25,17 @@ const packagesWithInstallScripts = Object.entries(packages)
 
 // check for unreviewed install scripts
 for (const package of packagesWithInstallScripts) {
-  if (allowedScripts[package] === undefined) {
+  if (reviewedScripts[package] === undefined) {
     console.error(`::error::Unreviewed install script: ${package}`);
     process.exitCode = 1;
   }
 }
 
 // check for stale listings
-for (const package of Object.keys(allowedScripts)) {
-  if (!packagesWithInstallScripts.includes(package)) {
+for (const script of Object.keys(reviewedScripts)) {
+  if (!packagesWithInstallScripts.includes(script)) {
     console.error(
-      `::error file=package.json::Stale install script that can be removed: ${package}`,
+      `::error file=package.json::Stale install script that can be removed: ${script}`,
     );
     process.exitCode = 1;
   }
