@@ -21,7 +21,8 @@ function createInteraction({ member, opencollectiveUsername }) {
     options: {
       getString: () => opencollectiveUsername,
     },
-    reply: jest.fn((message) => message).mockName('Bot reply'),
+    deferReply: jest.fn().mockName('Bot deferReply'),
+    editReply: jest.fn((message) => message).mockName('Bot editReply'),
   };
 }
 
@@ -59,10 +60,8 @@ describe('Member already has the backer role', () => {
 
   it('replies with existing backer message', async () => {
     await OpenCollectiveService.handleInteraction(interaction);
-    expect(interaction.reply).toHaveBeenCalledWith({
-      content: replies.alreadyBacker,
-      flags: MessageFlags.Ephemeral,
-    });
+
+    expect(interaction.editReply).toHaveBeenCalledWith(replies.alreadyBacker);
   });
 
   it('does not duplicate username in database', async () => {
@@ -85,12 +84,18 @@ describe('Member does not have the backer role', () => {
 
     const interaction = createInteraction(unverified.nonBacker);
 
-    it('replies with failure message', async () => {
+    it('sets up an ephemeral deferred reply', async () => {
       await OpenCollectiveService.handleInteraction(interaction);
-      expect(interaction.reply).toHaveBeenCalledWith({
-        content: replies.failure,
+
+      expect(interaction.deferReply).toHaveBeenCalledWith({
         flags: MessageFlags.Ephemeral,
       });
+    });
+
+    it('replies with failure message', async () => {
+      await OpenCollectiveService.handleInteraction(interaction);
+
+      expect(interaction.editReply).toHaveBeenCalledWith(replies.failure);
     });
 
     it('does not insert username into database', async () => {
@@ -125,12 +130,18 @@ describe('Member does not have the backer role', () => {
 
     const interaction = createInteraction(unverified.nonBacker);
 
-    it('replies with failure message', async () => {
+    it('sets up an ephemeral deferred reply', async () => {
       await OpenCollectiveService.handleInteraction(interaction);
-      expect(interaction.reply).toHaveBeenCalledWith({
-        content: replies.failure,
+
+      expect(interaction.deferReply).toHaveBeenCalledWith({
         flags: MessageFlags.Ephemeral,
       });
+    });
+
+    it('replies with failure message', async () => {
+      await OpenCollectiveService.handleInteraction(interaction);
+
+      expect(interaction.editReply).toHaveBeenCalledWith(replies.failure);
     });
 
     it('does not insert username into database', async () => {
@@ -167,12 +178,18 @@ describe('Member does not have the backer role', () => {
 
       const interaction = createInteraction(unverified.backer);
 
-      it('replies with success message when member is a new backer', async () => {
+      it('sets up an ephemeral deferred reply', async () => {
         await OpenCollectiveService.handleInteraction(interaction);
-        expect(interaction.reply).toHaveBeenCalledWith({
-          content: replies.success,
+
+        expect(interaction.deferReply).toHaveBeenCalledWith({
           flags: MessageFlags.Ephemeral,
         });
+      });
+
+      it('replies with success message when member is a new backer', async () => {
+        await OpenCollectiveService.handleInteraction(interaction);
+
+        expect(interaction.editReply).toHaveBeenCalledWith(replies.success);
       });
 
       it("inserts new backer's username into database", async () => {
@@ -210,12 +227,18 @@ describe('Member does not have the backer role', () => {
 
       const interaction = createInteraction(verifiedBacker.withoutRole);
 
-      it('replies with failure message when username already in database', async () => {
+      it('sets up an ephemeral deferred reply', async () => {
         await OpenCollectiveService.handleInteraction(interaction);
-        expect(interaction.reply).toHaveBeenCalledWith({
-          content: replies.failure,
+
+        expect(interaction.deferReply).toHaveBeenCalledWith({
           flags: MessageFlags.Ephemeral,
         });
+      });
+
+      it('replies with failure message when username already in database', async () => {
+        await OpenCollectiveService.handleInteraction(interaction);
+
+        expect(interaction.editReply).toHaveBeenCalledWith(replies.failure);
       });
 
       it('does not duplicate existing username in database', async () => {
