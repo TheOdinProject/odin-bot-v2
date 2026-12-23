@@ -1,3 +1,8 @@
+// This script checks for any dependency install scripts that have not been approved or denied
+// or any that have been but are not longer in use (stale).
+// This script is run automatically in CI for any PRs that make changes to `package.json` or `package-lock.json`
+// but can also be run independently via `node bin/check-install-scripts.js` in the repo root.
+
 const { readFileSync } = require('node:fs');
 
 function parse(file) {

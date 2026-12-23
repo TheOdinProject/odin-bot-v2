@@ -16,4 +16,4 @@ jobs:
           node-version-file: 'package.json'
 
       - name: Check for install scripts
-        run: node bin/review-install-scripts.js
+        run: node bin/check-install-scripts.js
