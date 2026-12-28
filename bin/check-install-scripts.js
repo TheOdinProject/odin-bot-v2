@@ -9,7 +9,7 @@ function parse(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-const reviewedScripts = parse('./package.json').allowScripts;
+const reviewedScripts = parse('./package.json').allowScripts ?? {};
 const { packages } = parse('./package-lock.json');
 
 // default is undefined and 0 makes for a more explicit condition later
