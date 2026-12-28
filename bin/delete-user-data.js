@@ -102,10 +102,11 @@ Please provide one or more of the following options:
 
     if (openCollective !== undefined) {
       tables.openCollective.verified_opencollective_usernames =
+        // Open Collective is case-insensitive for usernames
         await client.query(
           `
           DELETE FROM verified_opencollective_usernames
-          WHERE username = $1
+          WHERE LOWER(username) = LOWER($1)
           RETURNING *
           `,
           [openCollective],
