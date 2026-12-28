@@ -13,15 +13,23 @@ module.exports = {
       try {
         await command.execute(interaction);
       } catch (error) {
-        console.error(error);
+        console.error(`Error running /${interaction.commandName}:\n`, error);
+
         const content = 'There was an error while executing this command!';
 
-        return interaction.deferred
-          ? await interaction.editReply(content)
-          : await interaction.reply({
-              content,
-              flags: MessageFlags.Ephemeral,
-            });
+        try {
+          return interaction.deferred
+            ? await interaction.editReply(content)
+            : await interaction.reply({
+                content,
+                flags: MessageFlags.Ephemeral,
+              });
+        } catch (replyError) {
+          console.error(
+            `Unable to reply with error message for /${interaction.commandName}:\n`,
+            replyError,
+          );
+        }
       }
     }
 
@@ -36,11 +44,19 @@ module.exports = {
           flags: MessageFlags.Ephemeral,
         });
       } catch (error) {
-        console.error(error);
-        return await interaction.reply({
-          content: 'There was an error while executing this command!',
-          flags: MessageFlags.Ephemeral,
-        });
+        console.error('Error running modal command:\n', error);
+
+        try {
+          return await interaction.reply({
+            content: 'There was an error while executing this command!',
+            flags: MessageFlags.Ephemeral,
+          });
+        } catch (replyError) {
+          console.error(
+            `Unable to reply with error message for modal command:\n`,
+            replyError,
+          );
+        }
       }
     }
   },
