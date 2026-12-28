@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const OpenCollectiveService = require('../../services/opencollective');
 
 module.exports = {
@@ -13,15 +13,6 @@ module.exports = {
         .setDescription('Your open collective username')
         .setRequired(true),
     ),
-  execute: async (interaction) => {
-    try {
-      return await OpenCollectiveService.handleInteraction(interaction);
-    } catch (error) {
-      console.error(error);
-      return await interaction.reply({
-        content: 'Something went wrong. Please try again later.',
-        flags: MessageFlags.Ephemeral,
-      });
-    }
-  },
+  execute: async (interaction) =>
+    await OpenCollectiveService.handleInteraction(interaction),
 };
