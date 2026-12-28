@@ -29,9 +29,13 @@ for (const package of packagesWithInstallScripts) {
 
   // `allowScripts` entries may be name-only i.e. not pinned to version
   if (
-    reviewedScripts[package] === undefined &&
-    reviewedScripts[packageNameOnly] === undefined
+    reviewedScripts[package] !== undefined ||
+    reviewedScripts[packageNameOnly] !== undefined
   ) {
+    console.log(
+      `${package} has a reviewed install script. No action required for this one.`,
+    );
+  } else {
     console.error(`::error::Unreviewed install script: ${package}`);
     process.exitCode = 1;
   }
@@ -44,7 +48,11 @@ for (const script of Object.keys(reviewedScripts)) {
     (package) => package === script || package.startsWith(`${script}@`),
   );
 
-  if (!isInUse) {
+  if (isInUse) {
+    console.log(
+      `Reviewed entry for ${script} script still in use. No action required for this one.`,
+    );
+  } else {
     console.error(
       `::error file=package.json::Stale install script that can be removed: ${script}`,
     );
