@@ -14,26 +14,30 @@ module.exports = {
         await command.execute(interaction);
       } catch (error) {
         console.error(error);
-        await interaction.reply({
-          content: 'There was an error while executing this command!',
-          flags: MessageFlags.Ephemeral,
-        });
+        const content = 'There was an error while executing this command!';
+
+        return interaction.deferred
+          ? await interaction.editReply(content)
+          : await interaction.reply({
+              content,
+              flags: MessageFlags.Ephemeral,
+            });
       }
     }
 
     if (interaction.isModalSubmit()) {
       try {
         if (interaction.customId === FormatCodeService.modalId) {
-          await FormatCodeService.handleModalSubmit(interaction);
-          return;
+          return await FormatCodeService.handleModalSubmit(interaction);
         }
-        interaction.reply({
+
+        return await interaction.reply({
           content: 'Unknown modal submit',
           flags: MessageFlags.Ephemeral,
         });
       } catch (error) {
         console.error(error);
-        await interaction.reply({
+        return await interaction.reply({
           content: 'There was an error while executing this command!',
           flags: MessageFlags.Ephemeral,
         });
