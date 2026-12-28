@@ -92,6 +92,14 @@ describe('Member does not have the backer role', () => {
       });
     });
 
+    it('defers reply before fetch', async () => {
+      await OpenCollectiveService.handleInteraction(interaction);
+
+      expect(interaction.deferReply.mock.invocationCallOrder[0]).toBeLessThan(
+        fetchSpy.mock.invocationCallOrder[0],
+      );
+    });
+
     it('replies with failure message', async () => {
       await OpenCollectiveService.handleInteraction(interaction);
 
