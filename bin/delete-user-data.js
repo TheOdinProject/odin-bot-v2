@@ -45,27 +45,40 @@ function reportOutcome(cliArgs, tables) {
   }
 }
 
-const cliArgs = parseArgs({
-  options: {
-    discordId: { type: 'string' },
-    openCollective: { type: 'string' },
-  },
-}).values;
+function validateCliArgs(cliArgs) {
+  const optionsProvided = Object.entries(cliArgs.values);
 
-if (Object.entries(cliArgs).length === 0) {
-  throw new Error(`
+  if (optionsProvided.length === 0) {
+    throw new Error(`
 No options were provided.
 Please provide one or more of the following options:
 
 --discordId=<string>
 --openCollective=<string>
   `);
+  }
+
+  if (optionsProvided.length !== cliArgs.tokens.length) {
+    throw new Error(
+      'Each option can only be provided once. No data has been deleted.',
+    );
+  }
 }
 
+const cliArgs = parseArgs({
+  options: {
+    discordId: { type: 'string' },
+    openCollective: { type: 'string' },
+  },
+  tokens: true,
+});
+
+validateCliArgs(cliArgs);
+
 (async () => {
-  const { discordId, openCollective } = cliArgs;
+  const { discordId, openCollective } = cliArgs.values;
   const tables = {};
-  for (const option of Object.keys(cliArgs)) {
+  for (const option of Object.keys(cliArgs.values)) {
     tables[option] = {};
   }
 
@@ -116,7 +129,7 @@ Please provide one or more of the following options:
 
     await client.query('COMMIT');
 
-    reportOutcome(cliArgs, tables);
+    reportOutcome(cliArgs.values, tables);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
