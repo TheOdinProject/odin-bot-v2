@@ -15,15 +15,19 @@ module.exports = {
       } catch (error) {
         console.error(`Error running /${interaction.commandName}:\n`, error);
 
-        const content = 'There was an error while executing this command!';
+        const payload = {
+          content: 'There was an error while executing this command!',
+          flags: MessageFlags.Ephemeral,
+        };
 
         try {
-          return interaction.deferred
-            ? await interaction.editReply(content)
-            : await interaction.reply({
-                content,
-                flags: MessageFlags.Ephemeral,
-              });
+          if (interaction.replied) {
+            return await interaction.followUp(payload);
+          }
+          if (interaction.deferred) {
+            return await interaction.editReply(payload.content);
+          }
+          return await interaction.reply(payload);
         } catch (replyError) {
           console.error(
             `Unable to reply with error message for /${interaction.commandName}:\n`,
