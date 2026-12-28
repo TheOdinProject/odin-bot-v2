@@ -4,6 +4,9 @@ on:
     paths:
       - 'package*.json'
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Check all install scripts are reviewed
