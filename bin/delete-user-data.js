@@ -5,11 +5,14 @@
  * --discordId=<string>
  * --openCollective=<string>
  *
- * You must provide at least one option. For example, to delete all data for the user 12345, run:
+ * You must provide at least one option. Open Collective usernames and Discord IDs are not associated with each other in the database,
+ * so make sure to ask the user for their Open Collective username if they are a backer.
+ *
+ * For example, to delete all data associated with the Discord ID 12345, run:
  *
  * node bin/delete-user-data.js --discordId=12345
  *
- * To delete all data for the user 12345 and their Open Collective username "odin", run:
+ * To delete all data associated with that Discord ID as well as the Open Collective username "odin", run:
  *
  * node bin/delete-user-data.js --discordId=12345 --openCollective=odin
  */
