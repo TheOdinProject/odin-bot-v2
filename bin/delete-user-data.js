@@ -53,14 +53,13 @@ const cliArgs = parseArgs({
 }).values;
 
 if (Object.entries(cliArgs).length === 0) {
-  console.error(`
+  throw new Error(`
 No options were provided.
 Please provide one or more of the following options:
 
 --discordId=<string>
 --openCollective=<string>
   `);
-  return;
 }
 
 (async () => {
