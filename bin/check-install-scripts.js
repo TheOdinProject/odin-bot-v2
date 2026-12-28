@@ -25,15 +25,26 @@ const packagesWithInstallScripts = Object.entries(packages)
 
 // check for unreviewed install scripts
 for (const package of packagesWithInstallScripts) {
-  if (reviewedScripts[package] === undefined) {
+  const packageNameOnly = package.slice(0, package.lastIndexOf('@'));
+
+  // `allowScripts` entries may be name-only i.e. not pinned to version
+  if (
+    reviewedScripts[package] === undefined &&
+    reviewedScripts[packageNameOnly] === undefined
+  ) {
     console.error(`::error::Unreviewed install script: ${package}`);
     process.exitCode = 1;
   }
 }
 
-// check for stale listings
+// check for stale entries
 for (const script of Object.keys(reviewedScripts)) {
-  if (!packagesWithInstallScripts.includes(script)) {
+  // some entries will be name only (i.e. all versions)
+  const isInUse = packagesWithInstallScripts.some(
+    (package) => package === script || package.startsWith(`${script}@`),
+  );
+
+  if (!isInUse) {
     console.error(
       `::error file=package.json::Stale install script that can be removed: ${script}`,
     );
