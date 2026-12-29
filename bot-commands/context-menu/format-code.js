@@ -4,7 +4,7 @@ const {
   PermissionFlagsBits,
   MessageFlags,
 } = require('discord.js');
-const FormatCodeService = require('../../services/format-code');
+const FormatCodeService = require('../../services/format-code/format-code.service');
 
 module.exports = {
   data: new ContextMenuCommandBuilder()
