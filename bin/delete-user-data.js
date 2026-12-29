@@ -30,7 +30,8 @@ function reportOutcome(cliArgs, tables) {
     deletionsMade[option] = false;
 
     for (const [table, { rowCount }] of Object.entries(tables[option])) {
-      if (rowCount === 0) {
+      const deletionWasMade = rowCount > 0;
+      if (!deletionWasMade) {
         continue;
       }
 
