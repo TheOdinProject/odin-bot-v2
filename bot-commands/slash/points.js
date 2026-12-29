@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const PointsService = require('../../services/points');
+const PointsService = require('../../services/points/points.service');
 
 function user(command) {
   command

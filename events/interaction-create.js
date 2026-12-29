@@ -1,6 +1,6 @@
 const { Events, MessageFlags } = require('discord.js');
 const { discordRegistrableCommands } = require('../bot-commands');
-const FormatCodeService = require('../services/format-code');
+const FormatCodeService = require('../services/format-code/format-code.service');
 
 module.exports = {
   name: Events.InteractionCreate,
