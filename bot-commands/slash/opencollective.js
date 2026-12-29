@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const OpenCollectiveService = require('../../services/opencollective');
+const OpenCollectiveService = require('../../services/opencollective/opencollective.service');
 
 module.exports = {
   data: new SlashCommandBuilder()
