@@ -44,22 +44,31 @@ class OpenCollectiveService {
 
     // opencollective check is case-insensitive
     // so DB should store that actual username not the command option
-    const isNewBacker = await this.#storeOpenCollectiveUsername(
-      data.account.slug,
-    );
+    const isNewBacker =
+      await OpenCollectiveService.#storeOpenCollectiveUsername(
+        data.account.slug,
+      );
 
-    if (isNewBacker) {
-      await interaction.member.roles.add(config.roles.backer);
+    if (!isNewBacker) {
+      // Username in db but no backer role
+      // could mean new Discord account/left server and rejoined
+      // but also anyone can use the command with any Open Collective username (even if not theirs).
+      // So if username already in db, requires manual verification.
       return await interaction.editReply(
-        OpenCollectiveService.#replies.success,
+        OpenCollectiveService.#replies.failure,
       );
     }
 
-    // Username in db but no backer role
-    // could mean new Discord account/left server and rejoined
-    // but also anyone can use the command with any Open Collective username (even if not theirs).
-    // So if username already in db, requires manual verification.
-    return await interaction.editReply(OpenCollectiveService.#replies.failure);
+    try {
+      await interaction.member.roles.add(config.roles.backer);
+    } catch (roleAddError) {
+      await OpenCollectiveService.#deleteOpenCollectiveUsername(
+        data.account.slug,
+      );
+      throw roleAddError;
+    }
+
+    return await interaction.editReply(OpenCollectiveService.#replies.success);
   }
 
   static async #storeOpenCollectiveUsername(username) {
@@ -75,6 +84,13 @@ class OpenCollectiveService {
 
     const isNewBacker = rows.length > 0;
     return isNewBacker;
+  }
+
+  static async #deleteOpenCollectiveUsername(username) {
+    return await db.query(
+      'DELETE FROM verified_opencollective_usernames WHERE username = $1;',
+      [username],
+    );
   }
 
   static async #fetchUserOpenCollectiveAccount(username) {
