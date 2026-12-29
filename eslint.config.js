@@ -1,6 +1,6 @@
 const { defineConfig } = require('eslint/config');
 const eslintJs = require('@eslint/js');
-const eslintImport = require('eslint-plugin-import');
+const eslintImportX = require('eslint-plugin-import-x');
 const checkFile = require('eslint-plugin-check-file');
 const globals = require('globals');
 
@@ -9,7 +9,7 @@ module.exports = defineConfig([
     files: ['**/*.js'],
     extends: [
       eslintJs.configs.recommended,
-      eslintImport.flatConfigs.recommended,
+      eslintImportX.flatConfigs.recommended,
     ],
     linterOptions: {
       reportUnusedInlineConfigs: 'warn',
@@ -104,14 +104,14 @@ module.exports = defineConfig([
         { argsIgnorePattern: '^_+', varsIgnorePattern: '^_+' },
       ],
       'no-use-before-define': 'error',
-      'import/first': 'error',
-      'import/newline-after-import': [
+      'import-x/first': 'error',
+      'import-x/newline-after-import': [
         'error',
         { exactCount: true, considerComments: true },
       ],
-      'import/no-absolute-path': 'error',
-      'import/no-cycle': 'error',
-      'import/no-self-import': 'error',
+      'import-x/no-absolute-path': 'error',
+      'import-x/no-cycle': 'error',
+      'import-x/no-self-import': 'error',
     },
   },
   {
