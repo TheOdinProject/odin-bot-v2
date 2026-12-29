@@ -112,6 +112,7 @@ module.exports = defineConfig([
       'import-x/no-absolute-path': 'error',
       'import-x/no-cycle': 'error',
       'import-x/no-self-import': 'error',
+      'import-x/no-useless-path-segments': ['error', { commonjs: true }],
     },
   },
   {
