@@ -219,16 +219,15 @@ describe('Member does not have the backer role', () => {
       });
 
       it("does not store backer's username in database if bot fails to give backer role", async () => {
+        const roleAddError = new Error('failed to add backer role');
         interaction.member.roles.add.mockImplementationOnce(async () => {
-          throw new Error('failed to add backer role');
+          throw roleAddError;
         });
-
-        const roleCountBeforeInteraction = interaction.member.roles.cache.size;
 
         await expect(
           async () =>
             await OpenCollectiveService.handleInteraction(interaction),
-        ).rejects.toThrow();
+        ).rejects.toThrow(roleAddError);
 
         const { rowCount } = await db.query(
           'SELECT * FROM verified_opencollective_usernames WHERE username = $1;',
@@ -236,9 +235,7 @@ describe('Member does not have the backer role', () => {
         );
 
         expect(rowCount).toBe(0);
-        expect(interaction.member.roles.cache.size).toBe(
-          roleCountBeforeInteraction,
-        );
+        expect(interaction.editReply).not.toHaveBeenCalledWith(replies.success);
       });
     });
 
