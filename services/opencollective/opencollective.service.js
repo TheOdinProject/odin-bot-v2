@@ -72,25 +72,38 @@ class OpenCollectiveService {
   }
 
   static async #storeOpenCollectiveUsername(username) {
-    const { rows } = await db.query(
-      `
+    try {
+      const { rows } = await db.query(
+        `
         INSERT INTO verified_opencollective_usernames
         VALUES ($1)
         ON CONFLICT DO NOTHING
         RETURNING username;
       `,
-      [username],
-    );
+        [username],
+      );
 
-    const isNewBacker = rows.length > 0;
-    return isNewBacker;
+      const isNewBacker = rows.length > 0;
+      return isNewBacker;
+    } catch (error) {
+      console.error(`Unable to store Open Collective username "${username}"`);
+      throw error;
+    }
   }
 
   static async #deleteOpenCollectiveUsername(username) {
-    return await db.query(
-      'DELETE FROM verified_opencollective_usernames WHERE username = $1;',
-      [username],
-    );
+    try {
+      return await db.query(
+        'DELETE FROM verified_opencollective_usernames WHERE username = $1;',
+        [username],
+      );
+    } catch (error) {
+      // don't rethrow - different error rethrown in callee scope
+      console.error(
+        `Unable to remove Open Collective username "${username}" after failing to add the backer role:\n`,
+        error,
+      );
+    }
   }
 
   static async #fetchUserOpenCollectiveAccount(username) {
