@@ -217,6 +217,26 @@ describe('Member does not have the backer role', () => {
           config.roles.backer,
         );
       });
+
+      it("does not store backer's username in database if bot fails to give backer role", async () => {
+        const roleAddError = new Error('failed to add backer role');
+        interaction.member.roles.add.mockImplementationOnce(async () => {
+          throw roleAddError;
+        });
+
+        await expect(
+          async () =>
+            await OpenCollectiveService.handleInteraction(interaction),
+        ).rejects.toThrow(roleAddError);
+
+        const { rowCount } = await db.query(
+          'SELECT * FROM verified_opencollective_usernames WHERE username = $1;',
+          [unverified.backer.opencollectiveUsername],
+        );
+
+        expect(rowCount).toBe(0);
+        expect(interaction.editReply).not.toHaveBeenCalledWith(replies.success);
+      });
     });
 
     describe('Is already verified', () => {

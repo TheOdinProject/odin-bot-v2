@@ -44,37 +44,66 @@ class OpenCollectiveService {
 
     // opencollective check is case-insensitive
     // so DB should store that actual username not the command option
-    const isNewBacker = await this.#storeOpenCollectiveUsername(
-      data.account.slug,
-    );
+    const isNewBacker =
+      await OpenCollectiveService.#storeOpenCollectiveUsername(
+        data.account.slug,
+      );
 
-    if (isNewBacker) {
-      await interaction.member.roles.add(config.roles.backer);
+    if (!isNewBacker) {
+      // Username in db but no backer role
+      // could mean new Discord account/left server and rejoined
+      // but also anyone can use the command with any Open Collective username (even if not theirs).
+      // So if username already in db, requires manual verification.
       return await interaction.editReply(
-        OpenCollectiveService.#replies.success,
+        OpenCollectiveService.#replies.failure,
       );
     }
 
-    // Username in db but no backer role
-    // could mean new Discord account/left server and rejoined
-    // but also anyone can use the command with any Open Collective username (even if not theirs).
-    // So if username already in db, requires manual verification.
-    return await interaction.editReply(OpenCollectiveService.#replies.failure);
+    try {
+      await interaction.member.roles.add(config.roles.backer);
+    } catch (roleAddError) {
+      await OpenCollectiveService.#deleteOpenCollectiveUsername(
+        data.account.slug,
+      );
+      throw roleAddError;
+    }
+
+    return await interaction.editReply(OpenCollectiveService.#replies.success);
   }
 
   static async #storeOpenCollectiveUsername(username) {
-    const { rows } = await db.query(
-      `
+    try {
+      const { rows } = await db.query(
+        `
         INSERT INTO verified_opencollective_usernames
         VALUES ($1)
         ON CONFLICT DO NOTHING
         RETURNING username;
       `,
-      [username],
-    );
+        [username],
+      );
 
-    const isNewBacker = rows.length > 0;
-    return isNewBacker;
+      const isNewBacker = rows.length > 0;
+      return isNewBacker;
+    } catch (error) {
+      console.error(`Unable to store Open Collective username "${username}"`);
+      throw error;
+    }
+  }
+
+  static async #deleteOpenCollectiveUsername(username) {
+    try {
+      return await db.query(
+        'DELETE FROM verified_opencollective_usernames WHERE username = $1;',
+        [username],
+      );
+    } catch (error) {
+      // don't rethrow - different error rethrown in callee scope
+      console.error(
+        `Unable to remove Open Collective username "${username}" after failing to add the backer role:\n`,
+        error,
+      );
+    }
   }
 
   static async #fetchUserOpenCollectiveAccount(username) {
