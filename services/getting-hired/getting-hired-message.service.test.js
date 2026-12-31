@@ -23,7 +23,7 @@ afterAll(async () => {
 
 describe('Initialization', () => {
   it('Populates cache with string entries (discord IDs)', async () => {
-    await GettingHiredMessageService._populateCache();
+    await GettingHiredMessageService.populateCache();
     const values = Array.from(GettingHiredMessageService.cache.values());
 
     expect(values).toEqual(expect.arrayOf(expect.any(String)));
