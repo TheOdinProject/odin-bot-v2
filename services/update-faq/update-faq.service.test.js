@@ -1,7 +1,4 @@
-const discordjs = require('discord.js');
 const UpdateFAQsService = require('./update-faq.service');
-
-jest.spyOn(discordjs, 'EmbedBuilder');
 
 describe('UpdateFAQsService', () => {
   describe('segments', () => {
