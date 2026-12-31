@@ -1,16 +1,20 @@
 const { Guild, GuildMember, Message, Role } = require('../test/mocks/discord');
 
-// GettingHiredMessageService has static initialization block (SIB) with unawaited async
-// Service not needed for this test - manual mock needed so SIB doesn't run (auto-mock still runs it).
-//
-// Cannot require db and await db.end() in an afterAll here, because
-// it's message-create.js that imports the GettingHiredMessageService,
-// not this test file (order matters!).
+// GettingHiredMessageService has side effects on load with unawaited async
+// Service not needed for this test but `message-create.js` still imports it -
+// manual mock needed so side effect doesn't run (auto-mock still runs it),
+// and also means cannot require db and await db.end() in an afterAll in this test file (order matters!).
 jest.mock(
   '../services/getting-hired/getting-hired-message.service',
-  () => class Mock {},
+  () => ({}),
 );
-jest.mock('../services/spam-kick/spammer-kick-service');
+
+// normal auto-mock excludes getters/setters
+jest.mock('../services/spam-kick/spammer-kick-service', () => ({
+  ...jest.requireActual('../services/spam-kick/spammer-kick-service'),
+  kick: jest.fn(),
+  warn: jest.fn(),
+}));
 
 describe('Spam detection', () => {
   let execute;
