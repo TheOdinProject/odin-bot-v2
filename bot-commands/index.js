@@ -1,8 +1,8 @@
-const { globSync } = require('glob');
+const { globSync } = require('node:fs');
 const path = require('path');
 
 const commandFiles = globSync('./bot-commands/**/*.js', {
-  ignore: ['bot-commands/*.js', 'bot-commands/**/*.test.js'],
+  exclude: ['bot-commands/*.js', 'bot-commands/**/*.test.js'],
 });
 
 const discordRegistrableCommands = new Map();
