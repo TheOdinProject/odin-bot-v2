@@ -11,7 +11,7 @@ const prettierFormatter = require('./prettier-formatter');
 const modalId = 'format-code-modal';
 
 // used to store the codeblock for handleModalSubmit method
-let codeBlock;
+let pendingCodeBlock;
 
 async function handleSlashCommandInteraction(interaction) {
   const infoMessageEmbed = infoMessageEmbedBuilder();
@@ -34,7 +34,7 @@ async function handleContextMenuInteraction(interaction) {
   }
 
   if (!firstCodeBlock.lang) {
-    codeBlock = firstCodeBlock;
+    pendingCodeBlock = firstCodeBlock;
     const modal = modalBuilder();
     await interaction.showModal(modal);
     return;
@@ -45,17 +45,17 @@ async function handleContextMenuInteraction(interaction) {
 
 async function handleModalSubmit(interaction) {
   const lang = interaction.fields.getTextInputValue(modalId);
-  codeBlock.lang = lang;
+  pendingCodeBlock.lang = lang;
 
-  await sendFormattedCodeBlock(interaction, codeBlock);
+  await sendFormattedCodeBlock(interaction, pendingCodeBlock);
 }
 
-async function sendFormattedCodeBlock(interaction, codeBlock) {
+async function sendFormattedCodeBlock(interaction, codeBlockToFormat) {
   let formattedCodeBlock;
   try {
     formattedCodeBlock = {
-      lang: codeBlock.lang,
-      content: await formatCodeBlockContent(codeBlock),
+      lang: codeBlockToFormat.lang,
+      content: await formatCodeBlockContent(codeBlockToFormat),
     };
   } catch (error) {
     await sendMessage(interaction, {
@@ -87,9 +87,9 @@ function findCodeBlocks(messageContent) {
   return codeBlocks;
 }
 
-async function formatCodeBlockContent(codeBlock) {
+async function formatCodeBlockContent(codeBlockToFormat) {
   try {
-    const formatted = await prettierFormatter(codeBlock);
+    const formatted = await prettierFormatter(codeBlockToFormat);
     return formatted;
   } catch (error) {
     if (error instanceof SyntaxError) {
