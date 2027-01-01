@@ -1,8 +1,8 @@
-const { globSync } = require('glob');
+const { globSync } = require('node:fs');
 const path = require('path');
 
 const eventFiles = globSync('./events/**/*.js', {
-  ignore: ['events/index.js', 'events/**/*.test.js'],
+  exclude: ['events/index.js', 'events/**/*.test.js'],
 });
 
 const events = new Map();
