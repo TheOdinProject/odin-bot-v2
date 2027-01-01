@@ -9,12 +9,7 @@ jest.mock(
   () => ({}),
 );
 
-// normal auto-mock excludes getters/setters
-jest.mock('../services/spam-kick/spammer-kick-service', () => ({
-  ...jest.requireActual('../services/spam-kick/spammer-kick-service'),
-  kick: jest.fn(),
-  warn: jest.fn(),
-}));
+jest.mock('../services/spam-kick/spammer-kick-service');
 
 describe('Spam detection', () => {
   let execute;

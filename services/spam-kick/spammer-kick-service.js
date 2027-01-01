@@ -102,9 +102,7 @@ async function warn(member, size, content) {
 }
 
 module.exports = {
-  get ATTACHMENT_LIMIT() {
-    return ATTACHMENT_LIMIT;
-  },
+  ATTACHMENT_LIMIT,
   kick,
   warn,
 };
