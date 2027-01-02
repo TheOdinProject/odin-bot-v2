@@ -1,14 +1,9 @@
-const discordjs = require('discord.js');
 const { MessageFlags } = require('discord.js');
 const FormatCodeService = require('./format-code.service');
 
-// mock discord.js methods used in FormatCodeService
-[
-  'EmbedBuilder',
-  'ModalBuilder',
-  'TextInputBuilder',
-  'ActionRowBuilder',
-].forEach((method) => jest.spyOn(discordjs, method));
+const interaction = {
+  reply: jest.fn(),
+};
 
 const mockPrettierFormatter = jest.fn();
 jest.mock(
@@ -18,57 +13,41 @@ jest.mock(
       mockPrettierFormatter(...args),
 );
 
+beforeEach(jest.clearAllMocks);
+
 describe('FormatCodeService', () => {
   describe('sendFormattedCodeBlock', () => {
     describe('when formatCodeBlockContent throws error', () => {
       it('calls sendMessage with ephemeral message', async () => {
-        jest.spyOn(FormatCodeService, 'formatCodeBlockContent');
-        jest.spyOn(FormatCodeService, 'sendMessage');
-        FormatCodeService.prototype.messageBuilder = jest.fn();
         const codeBlock = {
           lang: 'js',
           content: 'const a = 1;',
         };
 
-        FormatCodeService.formatCodeBlockContent.mockImplementationOnce(() => {
+        mockPrettierFormatter.mockImplementationOnce(() => {
           throw new Error('Error');
         });
-        FormatCodeService.sendMessage.mockImplementationOnce(jest.fn());
 
-        await FormatCodeService.sendFormattedCodeBlock(
-          'mockInteraction',
-          codeBlock,
-        );
-        expect(FormatCodeService.sendMessage).toHaveBeenCalledWith(
-          'mockInteraction',
-          {
-            content: 'Error',
-            flags: MessageFlags.Ephemeral,
-          },
-        );
+        await FormatCodeService.sendFormattedCodeBlock(interaction, codeBlock);
+        expect(interaction.reply).toHaveBeenCalledWith({
+          content: 'Error',
+          flags: MessageFlags.Ephemeral,
+        });
       });
     });
 
     describe('when formatCodeBlockContent does not throw error', () => {
       it('calls sendMessage', async () => {
-        jest.spyOn(FormatCodeService, 'formatCodeBlockContent');
-        jest.spyOn(FormatCodeService, 'sendMessage');
         const codeBlock = {
           lang: 'js',
           content: 'const a = 1;',
         };
 
-        FormatCodeService.formatCodeBlockContent.mockImplementationOnce(
-          () => 'const a = 1;',
-        );
-        FormatCodeService.sendMessage.mockImplementationOnce(jest.fn());
+        mockPrettierFormatter.mockImplementationOnce(() => 'const a = 1;');
 
-        await FormatCodeService.sendFormattedCodeBlock(
-          'mockInteraction',
-          codeBlock,
-        );
+        await FormatCodeService.sendFormattedCodeBlock(interaction, codeBlock);
         // we do not concern ourselves with the exact arguments passed to sendMessage
-        expect(FormatCodeService.sendMessage).toHaveBeenCalled();
+        expect(interaction.reply).toHaveBeenCalled();
       });
     });
   });
